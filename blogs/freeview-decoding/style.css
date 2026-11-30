@@ -1406,6 +1406,21 @@
   gap: 4px;
 }
 
+.liv-panels .visual-panel[hidden] {
+  display: none;
+}
+
+/* Faces with eye positions: face | decoded face | eye positions */
+.liv-panels.is-faces.has-gaze {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 1260px;
+}
+
+/* The paper's coverage colours (Fig. 2C): navy to cyan */
+.liv-gaze-scale i {
+  background: linear-gradient(90deg, rgb(9, 14, 22), rgb(34, 211, 238)) !important;
+}
+
 .liv-scale i {
   display: inline-block;
   width: 34px;
@@ -1466,8 +1481,15 @@
   }
 }
 
+@media (max-width: 680px) {
+  .liv-panels.is-faces.has-gaze {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 460px) {
-  .liv-panels.is-faces {
+  .liv-panels.is-faces,
+  .liv-panels.is-faces.has-gaze {
     grid-template-columns: 1fr;
   }
 }

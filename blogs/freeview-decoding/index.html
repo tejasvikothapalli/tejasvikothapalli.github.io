@@ -10,7 +10,7 @@
     />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="../denoising/style.css?v=20261125-1" />
-    <link rel="stylesheet" href="./style.css?v=20261126-9" />
+    <link rel="stylesheet" href="./style.css?v=20261130-2" />
   </head>
   <body>
     <header class="topbar">
@@ -428,6 +428,11 @@
             <p class="viewer-kicker" id="liv-kicker">Selected scene</p>
             <h2 id="liv-title">—</h2>
           </div>
+          <div class="viewer-actions">
+            <button id="liv-gaze-toggle" class="quiet-button" type="button" aria-pressed="false" aria-controls="liv-gaze-panel">
+              Show eye positions
+            </button>
+          </div>
         </div>
         <div class="viewer-status" aria-live="polite">
           <div class="status-row">
@@ -467,6 +472,13 @@
               <span class="panel-legend"><span class="liv-scale"><i></i>0 to 1</span></span>
             </figcaption>
             <canvas class="liv-map" data-map="2" width="384" height="384"></canvas>
+          </figure>
+          <figure id="liv-gaze-panel" class="visual-panel liv-gaze-panel" hidden>
+            <figcaption>
+              <span class="panel-title">Eye positions</span>
+              <span class="panel-legend"><span class="liv-scale liv-gaze-scale"><i></i><span id="liv-gaze-note">—</span></span></span>
+            </figcaption>
+            <canvas id="liv-gaze" width="384" height="384"></canvas>
           </figure>
         </div>
         <div class="transport" id="liv-transport" aria-label="Playback controls">
@@ -515,6 +527,6 @@
         </div>
       </section>
     </main>
-    <script src="./app.js?v=20261126-17" defer></script>
+    <script src="./app.js?v=20261130-1" defer></script>
   </body>
 </html>

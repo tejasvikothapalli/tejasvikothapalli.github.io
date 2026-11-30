@@ -3073,6 +3073,10 @@
   const livTimeLabel = document.querySelector("#liv-progress-label");
   const livNote = document.querySelector("#liv-note");
   const livPanels = document.querySelector(".liv-panels");
+  const livGazeToggle = document.querySelector("#liv-gaze-toggle");
+  const livGazePanel = document.querySelector("#liv-gaze-panel");
+  const livGazeCanvas = document.querySelector("#liv-gaze");
+  const livGazeNote = document.querySelector("#liv-gaze-note");
   const livMapCanvases = [...document.querySelectorAll(".liv-map")];
   // Inferno, as the paper's maps: decoded read-out on a fixed 0 to 1 scale.
   const LIV_MAP_STOPS = [
@@ -3091,6 +3095,7 @@
   };
   const liv = {
     mode: "full", record: null, original: null, frames: null, maps: null, dim: null, tile: null,
+    gazeOn: false, gaze: null, gazeCache: new Map(),
     position: 1, playing: false, frame: 0, token: 0,
   };
 
@@ -3238,6 +3243,125 @@
     context.drawImage(liv.tile, 0, 0, canvas.width, canvas.height);
   }
 
+  // Eye positions ------------------------------------------------------------
+  // Where the monkeys looked, drawn as the paper draws receptive-field coverage
+  // (Fig. 2C): every fixation splatted with a Gaussian (sigma 0.5 deg), shown as
+  // sqrt(density / the final density's 99.5th percentile) from navy to cyan.
+  // gaze.bin holds uint16 (x, y, t) per fixation in time order: x, y over the
+  // panel square, t = the share of the time axis at which it happened (scenes:
+  // fixation time; faces: the fixations within 2 deg of the face). The map
+  // fills in with the scrubber.
+  const GAZE_GRID = 128;
+  const GAZE_NAVY = [9, 14, 22];
+  const GAZE_CYAN = [34, 211, 238];
+
+  function livGazePrepare(record, buffer) {
+    const points = new Uint16Array(buffer);
+    const count = Math.floor(points.length / 3);
+    const sigma = Math.max(0.6, (record.gazeSigma || 0.03) * GAZE_GRID);
+    const radius = Math.ceil(3 * sigma);
+    const size = 2 * radius + 1;
+    const kernel = new Float32Array(size * size);
+    for (let dy = -radius; dy <= radius; dy += 1) {
+      for (let dx = -radius; dx <= radius; dx += 1) {
+        kernel[(dy + radius) * size + dx + radius] = Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
+      }
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = GAZE_GRID;
+    canvas.height = GAZE_GRID;
+    const gaze = {
+      points, count, radius, size, kernel, grid: new Float32Array(GAZE_GRID * GAZE_GRID), upTo: 0, norm: 1,
+      canvas, image: canvas.getContext("2d").createImageData(GAZE_GRID, GAZE_GRID),
+    };
+    livGazeAccumulate(gaze, count);
+    const positive = gaze.grid.filter((value) => value > 0).sort();
+    gaze.norm = positive.length ? positive[Math.min(positive.length - 1, Math.floor(0.995 * (positive.length - 1)))] : 1;
+    return gaze;
+  }
+
+  function livGazeAccumulate(gaze, upTo) {
+    if (upTo < gaze.upTo) {
+      gaze.grid.fill(0);
+      gaze.upTo = 0;
+    }
+    const { points, radius, size, kernel, grid } = gaze;
+    for (let point = gaze.upTo; point < upTo; point += 1) {
+      const cx = Math.round((points[point * 3] / 65535) * (GAZE_GRID - 1));
+      const cy = Math.round((points[point * 3 + 1] / 65535) * (GAZE_GRID - 1));
+      for (let dy = -radius; dy <= radius; dy += 1) {
+        const y = cy + dy;
+        if (y < 0 || y >= GAZE_GRID) continue;
+        const krow = (dy + radius) * size + radius;
+        for (let dx = -radius; dx <= radius; dx += 1) {
+          const x = cx + dx;
+          if (x < 0 || x >= GAZE_GRID) continue;
+          grid[y * GAZE_GRID + x] += kernel[krow + dx];
+        }
+      }
+    }
+    gaze.upTo = upTo;
+  }
+
+  function livGazeDraw(position) {
+    const gaze = liv.gaze;
+    if (!gaze) return;
+    // Fixations are in time order, so those up to this position are a prefix.
+    const limit = Math.round(Math.max(0, Math.min(1, position)) * 65535);
+    let low = 0;
+    let high = gaze.count;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (gaze.points[middle * 3 + 2] <= limit) low = middle + 1;
+      else high = middle;
+    }
+    livGazeAccumulate(gaze, low);
+    const data = gaze.image.data;
+    for (let cell = 0; cell < gaze.grid.length; cell += 1) {
+      const value = Math.sqrt(Math.min(1, gaze.grid[cell] / gaze.norm));
+      data[cell * 4] = GAZE_NAVY[0] + (GAZE_CYAN[0] - GAZE_NAVY[0]) * value;
+      data[cell * 4 + 1] = GAZE_NAVY[1] + (GAZE_CYAN[1] - GAZE_NAVY[1]) * value;
+      data[cell * 4 + 2] = GAZE_NAVY[2] + (GAZE_CYAN[2] - GAZE_NAVY[2]) * value;
+      data[cell * 4 + 3] = 255;
+    }
+    gaze.canvas.getContext("2d").putImageData(gaze.image, 0, 0);
+    const context = livGazeCanvas.getContext("2d");
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(gaze.canvas, 0, 0, livGazeCanvas.width, livGazeCanvas.height);
+    livGazeNote.textContent = `${low.toLocaleString()} of ${gaze.count.toLocaleString()} fixations`;
+  }
+
+  async function livLoadGaze(record) {
+    if (!liv.gazeOn || !record?.gaze) return;
+    const key = `${liv.mode}:${record.slug}`;
+    let gaze = liv.gazeCache.get(key);
+    if (!gaze) {
+      const response = await fetch(`${dataRoot()}/${record.gaze}?v=${DATA_VERSION}`);
+      if (!response.ok) throw new Error(`Eye positions returned ${response.status}`);
+      gaze = livGazePrepare(record, await response.arrayBuffer());
+      liv.gazeCache.set(key, gaze);
+    }
+    if (liv.record === record) {
+      liv.gaze = gaze;
+      livPaint();
+    }
+  }
+
+  function livSetGaze(show) {
+    liv.gazeOn = show;
+    livGazePanel.hidden = !show;
+    livPanels.classList.toggle("has-gaze", show);
+    livGazeToggle.setAttribute("aria-pressed", String(show));
+    livGazeToggle.textContent = show ? "Hide eye positions" : "Show eye positions";
+    if (show) return livLoadGaze(liv.record).catch((error) => console.error(error));
+    return Promise.resolve();
+  }
+
+  livGazeToggle.addEventListener("click", () => {
+    livSetGaze(!liv.gazeOn);
+  });
+
   // Frames are exact at their share of the fixations and cross-fade in between;
   // before the first one the panel fades in from neutral grey, as the other
   // monkeys' model panels do.
@@ -3251,6 +3375,7 @@
     if ((record.fractions?.length ?? 1) < 2) {
       context.drawImage(liv.frames, 0, 0, livDecoded.width, livDecoded.height);
       livFrameNote.textContent = "Decoded face";
+      if (liv.gazeOn) livGazeDraw(1);
       return;
     }
     const fractions = record.fractions;
@@ -3283,6 +3408,7 @@
     // A rung's own share, exactly (12.5%, not 13%).
     const rung = (share) => (share >= 1 ? "all" : `${Number((share * 100).toFixed(1))}%`);
     livFrameNote.textContent = index < 0 ? "No fixations decoded yet" : `From ${rung(fractions[index])} of the fixations`;
+    if (liv.gazeOn) livGazeDraw(t);
     livShare.textContent = livPercent(t);
     // Scenes count viewing time; faces count the fixations near the face.
     if (record.viewingSeconds) {
@@ -3328,6 +3454,7 @@
     const token = ++liv.token;
     livStop();
     liv.record = record;
+    liv.gaze = null;
     selectCard(record.slug);
     const faces = liv.mode === "faces";
     livKicker.textContent = faces ? "Selected face" : "Selected scene";
@@ -3358,6 +3485,7 @@
       liv.position = 1;
       livTimeline.value = "1000";
       livPaint();
+      await livLoadGaze(record);
     } catch (error) {
       console.error(error);
     }
@@ -3472,6 +3600,7 @@
     if (isLivingstone()) {
       params.set("mode", liv.mode);
       if (liv.record) params.set("scene", liv.record.slug);
+      if (liv.gazeOn) params.set("panels", "gaze");
       if ((liv.record?.fractions?.length ?? 1) > 1) params.set("t", String(Math.round(liv.position * 1000)));
     } else if (state.scene) {
       params.set("scene", state.scene.slug);
@@ -3499,6 +3628,7 @@
     if (!view) return;
     try {
       if (isLivingstone()) {
+        if ((view.panels || "").split(",").includes("gaze")) await livSetGaze(true);
         const t = Number(view.t);
         if ((liv.record?.fractions?.length ?? 1) > 1 && Number.isFinite(t)) {
           liv.position = Math.max(0, Math.min(1, t / 1000));
