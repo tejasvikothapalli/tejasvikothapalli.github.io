@@ -340,28 +340,6 @@ span.highlight {
     object-fit: contain;
   }
 
-  /* The hover layer (a video or second picture, shown on a tap) covers exactly the still picture's box,
-     so it can never spill over the title and text below. */
-  table.items .one > img {
-    display: block;
-    margin: 0 auto;
-  }
-
-  table.items .one > .two {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-  }
-
-  table.items .one > .two > img,
-  table.items .one > .two > video {
-    display: block;
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: contain;
-  }
-
   table.items .decode-thumb {
     flex-direction: row;
     width: 100%;

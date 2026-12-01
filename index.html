@@ -6,7 +6,7 @@
   <meta name="author" content="Tejasvi Kothapalli">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   
-  <link rel="stylesheet" type="text/css" href="stylesheet.css?v=20261130b">
+  <link rel="stylesheet" type="text/css" href="stylesheet.css?v=20261130c">
 	<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚣🏾</text></svg>">
   <style>
       body {
@@ -884,6 +884,31 @@
       </td>
     </tr>
   </table>
+  <script type="text/javascript">
+    // Phones: a research picture's hover layer (shown on a tap) sits over its still picture and can be taller,
+    // so it ran into the title below. Each picture box reserves the height of its taller picture.
+    (function () {
+      var phone = window.matchMedia('(max-width: 640px)');
+      function fit() {
+        document.querySelectorAll('table.items .one').forEach(function (one) {
+          one.style.minHeight = '';
+          if (!phone.matches) return;
+          var top = one.getBoundingClientRect().top, bottom = 0;
+          one.querySelectorAll('img, video').forEach(function (media) {
+            bottom = Math.max(bottom, media.getBoundingClientRect().bottom - top);
+          });
+          if (bottom > one.getBoundingClientRect().height + 0.5) one.style.minHeight = Math.ceil(bottom) + 'px';
+        });
+      }
+      window.addEventListener('load', fit);
+      window.addEventListener('resize', fit);
+      if (phone.addEventListener) phone.addEventListener('change', fit);
+      document.querySelectorAll('table.items .one img, table.items .one video').forEach(function (media) {
+        media.addEventListener('load', fit);
+        media.addEventListener('loadedmetadata', fit);
+      });
+    })();
+  </script>
 </body>
 
 </html>
