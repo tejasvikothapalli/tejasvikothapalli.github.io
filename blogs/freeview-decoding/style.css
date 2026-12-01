@@ -1421,6 +1421,14 @@
   background: linear-gradient(90deg, rgb(9, 14, 22), rgb(34, 211, 238)) !important;
 }
 
+/* Faces: fixations as dots, so the legend is a dot */
+.liv-panels.is-faces .liv-gaze-scale i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(34, 211, 238) !important;
+}
+
 .liv-scale i {
   display: inline-block;
   width: 34px;
@@ -1530,4 +1538,137 @@
 
 .share-url[hidden] {
   display: none;
+}
+
+/* Phones (680 px and narrower): equal boxes in two columns, compact captions, toggles and notes; app.js then
+   narrows the boxes so the viewer fits the phone's screen height. */
+@media (max-width: 680px) {
+  .panel-grid,
+  .panel-grid[data-columns],
+  .liv-panels,
+  .liv-panels.is-faces,
+  .liv-panels.is-faces.has-gaze {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 6px;
+    max-width: none;
+  }
+
+  /* every box the same size (user, 11-30) */
+  .panel-grid .visual-panel,
+  .liv-panels .visual-panel {
+    grid-column: auto !important;
+  }
+
+  .panel-grid .visual-panel > figcaption,
+  .liv-panels .visual-panel > figcaption {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 2px;
+    min-height: 0;
+    padding: 4px 6px;
+  }
+
+  .panel-grid .panel-title,
+  .liv-panels .panel-title {
+    font-size: 11px;
+  }
+
+  .panel-grid .panel-legend,
+  .liv-panels .panel-legend {
+    flex-wrap: wrap;
+    gap: 2px 5px;
+    font-size: 8px;
+  }
+
+  .viewer-heading {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .viewer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+    max-width: none;
+  }
+
+  .viewer-heading h2 {
+    font-size: 22px;
+  }
+
+  .panel-grid .visual-panel > figcaption > span:first-child,
+  .liv-panels .visual-panel > figcaption > span:first-child,
+  .panel-grid .panel-title,
+  .liv-panels .panel-title {
+    white-space: normal;
+  }
+
+  .keyboard-hint .keyboard-instruction {
+    display: none;
+  }
+
+  .visual-panel.fidelity-panel figcaption {
+    display: flex;
+  }
+
+  .fidelity-metric {
+    justify-self: start;
+  }
+
+  /* Transport in two rows: Play, progress and speed; then the scrubber */
+  .transport {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "play output speed" "scrub scrub scrub";
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .transport > button {
+    grid-area: play;
+  }
+
+  .transport > output {
+    grid-area: output;
+    min-width: 0;
+  }
+
+  .transport > .speed-control {
+    grid-area: speed;
+  }
+
+  .transport > .speed-control > span {
+    display: none;
+  }
+
+  .transport > .scrubber {
+    grid-area: scrub;
+  }
+
+  .panel-grid,
+  .liv-panels {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .viewer-actions .quiet-button {
+    max-width: none;
+    min-height: 28px;
+    padding: 3px 6px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .keyboard-instruction {
+    display: none;
+  }
+
+  .liv-note {
+    margin-top: 6px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
 }

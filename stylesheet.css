@@ -229,6 +229,7 @@ span.highlight {
 }
 
 .decode-frames {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   background-image: url("images/decoding_frames.jpg");
@@ -239,6 +240,7 @@ span.highlight {
 }
 
 .decode-progress {
+  pointer-events: none;
   position: absolute;
   left: 0;
   right: 0;
@@ -335,6 +337,28 @@ span.highlight {
     max-width: 100%;
     height: auto;
     max-height: 200px;
+    object-fit: contain;
+  }
+
+  /* The hover layer (a video or second picture, shown on a tap) covers exactly the still picture's box,
+     so it can never spill over the title and text below. */
+  table.items .one > img {
+    display: block;
+    margin: 0 auto;
+  }
+
+  table.items .one > .two {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  table.items .one > .two > img,
+  table.items .one > .two > video {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
     object-fit: contain;
   }
 

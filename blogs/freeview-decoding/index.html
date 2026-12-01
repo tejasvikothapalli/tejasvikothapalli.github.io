@@ -10,7 +10,7 @@
     />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="../denoising/style.css?v=20261125-1" />
-    <link rel="stylesheet" href="./style.css?v=20261130-2" />
+    <link rel="stylesheet" href="./style.css?v=20261130-8" />
   </head>
   <body>
     <header class="topbar">
@@ -214,12 +214,6 @@
           <figure id="posterior-panel" class="visual-panel core-panel ridge-panel">
             <figcaption>
               <span class="panel-title">1/f reconstruction</span>
-              <span
-                class="panel-legend"
-                title="Per-band display gain, fit leave-one-photo-out: this photograph's gains come from the other 26, so no photo contributes to its own display. The MAP estimate is shrunk toward the mean by construction, so each band is rescaled toward the corpus band contrast, damped by that band's correlation. Display only, and not part of decoding, calibration, the prior, the hull or the solve."
-              >
-                <span id="restoration-note">Contrast restored</span>
-              </span>
             </figcaption>
             <canvas id="posterior-canvas" width="1280" height="720"></canvas>
           </figure>
@@ -527,6 +521,6 @@
         </div>
       </section>
     </main>
-    <script src="./app.js?v=20261130-1" defer></script>
+    <script src="./app.js?v=20261130-7" defer></script>
   </body>
 </html>

@@ -27,8 +27,7 @@
   const progressNoun = document.querySelector("#progress-noun");
   const patchLegend = document.querySelector("#patch-legend");
   const fidelityLegendPosterior = document.querySelector("#fidelity-legend-posterior");
-  const restorationLegend = document.querySelector("#restoration-note").parentElement;
-  const restorationTitle = restorationLegend.title;
+  // The 1/f panel's "Contrast restored" note was removed (user, 11-30).
   const play = document.querySelector("#play");
   const speed = document.querySelector("#speed");
   const patchToggle = document.querySelector("#patch-toggle");
@@ -86,7 +85,7 @@
     { id: "monkey-c", label: "Monkey C", kind: "Macaque LGN" },
     { id: "livingstone", label: "Livingstone data", kind: "Macaques V1 to IT" },
   ];
-  const DATA_VERSION = "20261126-6";
+  const DATA_VERSION = "20261130-1";
 
   const state = {
     animal: ANIMALS[0].id,
@@ -344,7 +343,6 @@
     viewer.classList.toggle("is-lgn", lgn);
     evidencePanel.hidden = false;
     posteriorPanel.hidden = false;
-    restorationLegend.title = lgn ? "" : restorationTitle;
     patchToggle.hidden = lgn && !scene.assets?.rfSteps;
     langevinToggle.hidden = false;
     if (patchToggle.hidden && !patchDrawer.hidden) setPatchDrawerVisible(false);
@@ -3315,6 +3313,24 @@
       if (gaze.points[middle * 3 + 2] <= limit) low = middle + 1;
       else high = middle;
     }
+    // Faces: every fixation as a small dot on the dimmed face (user, 11-30: a
+    // density of fixations scattered by the tracker's ~0.5-1 deg over a crop
+    // a few degrees wide is one blob; the dots show each fixation).
+    if (liv.mode === "faces" && liv.dim) {
+      const context = livGazeCanvas.getContext("2d");
+      context.drawImage(liv.dim, 0, 0, livGazeCanvas.width, livGazeCanvas.height);
+      context.fillStyle = "rgba(34, 211, 238, 0.45)";
+      const radius = livGazeCanvas.width / 180;
+      for (let point = 0; point < low; point += 1) {
+        const x = (gaze.points[point * 3] / 65535) * livGazeCanvas.width;
+        const y = (gaze.points[point * 3 + 1] / 65535) * livGazeCanvas.height;
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fill();
+      }
+      livGazeNote.textContent = `${low.toLocaleString()} of ${gaze.count.toLocaleString()} fixations`;
+      return;
+    }
     livGazeAccumulate(gaze, low);
     const data = gaze.image.data;
     for (let cell = 0; cell < gaze.grid.length; cell += 1) {
@@ -3481,7 +3497,7 @@
       liv.original = original;
       liv.frames = frames;
       liv.maps = maps ? livReadMaps(maps) : null;
-      liv.dim = maps ? livDimmed(original, livMapCanvases[0].width) : null;
+      liv.dim = livDimmed(original, livMapCanvases[0].width);
       liv.position = 1;
       livTimeline.value = "1000";
       livPaint();
@@ -3701,6 +3717,85 @@
       shareInput.select();
       shareStatus.textContent = "Copy this link:";
     }
+  });
+
+  // Phones: fit the image panels and the Play / scrubber bar into the screen.
+  // 100svh is the screen's height with the browser's bars showing, on any
+  // phone; the sticky top bar is taken off it. Only the panels scale with their
+  // width, so their width is capped (binary search) until panels + controls
+  // fit. Desktop layouts are left alone.
+  const fitProbe = document.createElement("div");
+  fitProbe.style.cssText = "position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none";
+  document.body.append(fitProbe);
+  const phoneQuery = window.matchMedia("(max-width: 680px)");
+  const topbar = document.querySelector(".topbar");
+  // What must fit one screen (user, 11-30): the image panels and the Play /
+  // scrubber bar; the title, toggles, totals and hints may scroll above them.
+  const FIT_TARGETS = [
+    { section: viewer, grid: viewer.querySelector(".panel-grid"), parts: [".transport"] },
+    { section: livViewer, grid: livPanels, parts: [".transport"] },
+  ];
+  let fitFrame = 0;
+  let fitSignature = "";
+
+  function outerHeight(element) {
+    const style = getComputedStyle(element);
+    return element.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+  }
+
+  function fitViewer() {
+    fitFrame = 0;
+    const phone = phoneQuery.matches;
+    const target = FIT_TARGETS.find((item) => !item.section.hidden);
+    FIT_TARGETS.forEach((item) => {
+      if (item !== target || !phone) item.grid.style.maxWidth = "";
+    });
+    if (!phone || !target) {
+      fitSignature = "";
+      return;
+    }
+    const screen = (fitProbe.getBoundingClientRect().height || window.innerHeight) - (topbar ? topbar.getBoundingClientRect().height : 0);
+    const fixed =
+      target.parts
+        .map((selector) => target.section.querySelector(selector))
+        .filter((element) => element && element.offsetParent)
+        .reduce((sum, element) => sum + outerHeight(element), 0) + 16;
+    const gridStyle = getComputedStyle(target.grid);
+    const room = screen - fixed - parseFloat(gridStyle.marginTop) - parseFloat(gridStyle.marginBottom);
+    const shown = [...target.grid.children].filter((element) => getComputedStyle(element).display !== "none").length;
+    const signature = [Math.round(screen), Math.round(fixed), shown, target.grid.className, target.section.id, document.documentElement.clientWidth].join("|");
+    if (signature === fitSignature) return;
+    fitSignature = signature;
+    target.grid.style.maxWidth = "";
+    const full = target.grid.getBoundingClientRect().width;
+    if (target.grid.getBoundingClientRect().height <= room) return;
+    // Never narrower than 72%: with several tools open on a short phone the
+    // panels scroll a little rather than shrink until captions no longer fit.
+    let low = full * 0.72;
+    let high = full;
+    for (let step = 0; step < 9; step += 1) {
+      const middle = (low + high) / 2;
+      target.grid.style.maxWidth = `${middle}px`;
+      if (target.grid.getBoundingClientRect().height <= room) low = middle;
+      else high = middle;
+    }
+    target.grid.style.maxWidth = `${Math.floor(low)}px`;
+  }
+
+  function scheduleFit() {
+    if (!fitFrame) fitFrame = requestAnimationFrame(fitViewer);
+  }
+
+  window.addEventListener("resize", scheduleFit);
+  window.addEventListener("orientationchange", scheduleFit);
+  phoneQuery.addEventListener?.("change", scheduleFit);
+  // Panels shown or hidden, a new scene's title and status, a mode switch: refit.
+  new MutationObserver(scheduleFit).observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["hidden", "class"],
   });
 
   Promise.all(ANIMALS.map((animal) => loadAnimalManifest(animal.id).catch(() => null)))
