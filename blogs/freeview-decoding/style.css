@@ -1582,6 +1582,18 @@
     font-size: 8px;
   }
 
+  /* Abstract: the label on top and the text across the full width (the side label is a desktop layout) */
+  .method {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 12px 14px;
+  }
+
+  .method p + p {
+    grid-column: 1;
+    margin-top: 6px;
+  }
+
   .viewer-heading {
     flex-wrap: wrap;
     align-items: flex-start;
