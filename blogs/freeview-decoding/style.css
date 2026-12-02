@@ -1144,37 +1144,136 @@
   cursor: pointer;
 }
 
-/* Langevin sampling ------------------------------------------------------- */
+/* Sampling ---------------------------------------------------------------- */
 
-/* A column peer of the image panels: the sample is drawn on the same
-   1280x720 canvas, so `.visual-panel canvas` handles all the scaling. */
-#langevin-canvas {
-  background: #090e16;
+/* "Sample" sits in the 1/f and diffusion panels' captions; the panel itself
+   shows the chain. Each running sampler adds one row of controls under the
+   transport. */
+.visual-panel figcaption {
+  position: relative;
 }
 
-.langevin-legend {
-  font-variant-numeric: tabular-nums;
+.sample-toggle {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 560;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.langevin-readout {
-  margin-top: 8px;
-}
-
-.langevin-readout[hidden] {
+.sample-toggle[hidden] {
   display: none;
 }
 
-.langevin-controls {
+.sample-toggle::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+  opacity: 0.45;
+}
+
+.sample-toggle:hover {
+  color: var(--text);
+}
+
+.sample-toggle:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+.sample-toggle[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--link) 65%, var(--border));
+  color: var(--link);
+  background: color-mix(in srgb, var(--link) 8%, var(--panel));
+}
+
+.sample-toggle[aria-pressed="true"]::before {
+  opacity: 1;
+  animation: sample-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes sample-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sample-toggle[aria-pressed="true"]::before {
+    animation: none;
+  }
+}
+
+.sample-toggle:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* keep the caption text clear of the button */
+.visual-panel figcaption:has(.sample-toggle:not([hidden])) {
+  padding-right: 86px;
+}
+
+#langevin-iterations {
+  font-variant-numeric: tabular-nums;
+}
+
+.sampling-controls {
+  display: grid;
+  gap: 6px;
+}
+
+.sampling-controls:has(.sampler-row:not([hidden])) {
+  margin-top: 9px;
+}
+
+.sampler-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 6px 14px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
 }
 
-.langevin-controls .quiet-button {
-  min-height: 30px;
-  padding: 5px 9px;
-  font-size: 12px;
+.sampler-row[hidden] {
+  display: none;
+}
+
+.sampler-label {
+  min-width: 118px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 620;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sampler-hint {
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.sampler-hint:empty {
+  display: none;
 }
 
 .langevin-slider {
@@ -1195,37 +1294,15 @@
   accent-color: var(--link);
 }
 
-.langevin-slider b,
-.langevin-meter b {
+.langevin-slider b {
   color: var(--muted);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.langevin-meter {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  margin-left: auto;
-  color: var(--faint);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.langevin-meter small {
-  font: inherit;
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 @media (max-width: 680px) {
   .langevin-slider {
     max-width: none;
-  }
-
-  .langevin-meter {
-    margin-left: 0;
   }
 }
 
@@ -1682,5 +1759,40 @@
     margin-top: 6px;
     font-size: 11px;
     line-height: 1.4;
+  }
+  /* Sample: on phones the pill sits on the image's lower right corner, so the
+     narrow captions keep their full width */
+  .panel-grid .visual-panel,
+  .liv-panels .visual-panel {
+    position: relative;
+  }
+
+  .panel-grid .visual-panel > figcaption,
+  .liv-panels .visual-panel > figcaption {
+    position: static;
+  }
+
+  .visual-panel figcaption:has(.sample-toggle:not([hidden])) {
+    padding-right: 6px;
+  }
+
+  .sample-toggle {
+    top: auto;
+    right: 6px;
+    bottom: 6px;
+    z-index: 1;
+    height: 22px;
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+
+  .sampler-row {
+    gap: 4px 12px;
+    padding: 6px 9px;
+  }
+
+  .sampler-label {
+    min-width: 0;
+    flex-basis: 100%;
   }
 }

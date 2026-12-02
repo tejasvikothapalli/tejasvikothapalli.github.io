@@ -48,11 +48,8 @@
   const fidelityPending = document.querySelector("#fidelity-pending");
   const patchPending = document.querySelector("#patch-pending");
   const replayPending = document.querySelector("#replay-pending");
-  const langevinToggle = document.querySelector("#langevin-toggle");
-  const langevinPanel = document.querySelector("#langevin-panel");
+  const posteriorSample = document.querySelector("#posterior-sample");
   const langevinReadout = document.querySelector("#langevin-readout");
-  const langevinRun = document.querySelector("#langevin-run");
-  const langevinReset = document.querySelector("#langevin-reset");
   const langevinEta = document.querySelector("#langevin-eta");
   const langevinEtaValue = document.querySelector("#langevin-eta-value");
   const langevinTemperature = document.querySelector("#langevin-temperature");
@@ -60,7 +57,6 @@
   const langevinSnr = document.querySelector("#langevin-snr");
   const langevinSnrValue = document.querySelector("#langevin-snr-value");
   const langevinIterations = document.querySelector("#langevin-iterations");
-  const langevinDeviation = document.querySelector("#langevin-deviation");
   const canvases = {
     truth: document.querySelector("#truth-canvas"),
     density: document.querySelector("#density-canvas"),
@@ -72,7 +68,6 @@
     groundTruthPatch: document.querySelector("#ground-truth-patch-canvas"),
     patch: document.querySelector("#patch-canvas"),
     fidelity: document.querySelector("#fidelity-canvas"),
-    langevin: document.querySelector("#langevin-canvas"),
   };
 
   // One animal per data root: data/<animal>/manifest.json + scenes.
@@ -85,7 +80,7 @@
     { id: "monkey-c", label: "Monkey C", kind: "Macaque LGN" },
     { id: "livingstone", label: "Livingstone data", kind: "Macaques V1 to IT" },
   ];
-  const DATA_VERSION = "20261130-1";
+  const DATA_VERSION = "20261202-1";
 
   const state = {
     animal: ANIMALS[0].id,
@@ -120,6 +115,7 @@
     arrowStartedAt: 0,
     fidelityMetric: "psnr",
     langevin: {
+      on: false,
       worker: null,
       token: -1,
       mask: null,
@@ -207,7 +203,6 @@
       canvases.transformer,
       canvases.diffusion,
       canvases.density,
-      canvases.langevin,
     ];
   }
 
@@ -344,7 +339,6 @@
     evidencePanel.hidden = false;
     posteriorPanel.hidden = false;
     patchToggle.hidden = lgn && !scene.assets?.rfSteps;
-    langevinToggle.hidden = false;
     if (patchToggle.hidden && !patchDrawer.hidden) setPatchDrawerVisible(false);
     clickHint.hidden = patchToggle.hidden;
     clickHint.textContent = lgn
@@ -1702,11 +1696,11 @@
       0,
       0,
     );
-    const target = clearCanvas(canvases.langevin);
+    // The 1/f panel itself shows the chain while its Sample button is on.
+    const target = clearCanvas(canvases.posterior);
     target.drawImage(langevin.canvas, 0, 0, FULL_W, FULL_H);
     drawHull(target, state.scene.hull);
-    langevinIterations.textContent = `${message.iteration.toLocaleString()} steps`;
-    langevinDeviation.textContent = `${message.deviation.toFixed(1)} / 255`;
+    langevinIterations.textContent = `Langevin · ${message.iteration.toLocaleString()} steps`;
   }
 
   function langevinWorker() {
@@ -1726,7 +1720,7 @@
     langevin.worker.addEventListener("message", (event) => {
       const message = event.data;
       if (message.type === "frame") {
-        if (!state.scene || langevinPanel.hidden) return;
+        if (!state.scene || !state.langevin.on) return;
         drawLangevinFrame(message);
         return;
       }
@@ -1748,22 +1742,21 @@
     if (langevin.worker) langevin.worker.terminate();
     langevin.worker = null;
     langevin.token = -1;
-    langevinToggle.disabled = true;
+    posteriorSample.disabled = true;
     langevinIterations.textContent = "unavailable";
+    if (state.langevin.on) setPosteriorSampling(false);
   }
 
   function setLangevinRunning(running) {
     const langevin = state.langevin;
     langevin.running = running;
-    langevinRun.setAttribute("aria-pressed", String(running));
-    langevinRun.textContent = running ? "Pause sampling" : "Resume sampling";
     if (langevin.worker) langevin.worker.postMessage({ type: "run", running });
   }
 
   // Called from paint(): keeps the sampler pointed at the reconstruction that is
   // currently on screen, and re-seeds it whenever the scene changes.
   function syncLangevin({ force = false } = {}) {
-    if (langevinPanel.hidden || !state.scene || !state.images) return;
+    if (!state.langevin.on || !state.scene || !state.images) return;
     const worker = langevinWorker();
     if (!worker) return;
     const langevin = state.langevin;
@@ -1775,8 +1768,7 @@
     if (fresh) {
       langevin.token = state.loadToken;
       langevin.mask = langevinHullMask(state.scene);
-      clearCanvas(canvases.langevin);
-      langevinIterations.textContent = "0 steps";
+      langevinIterations.textContent = "Langevin · 0 steps";
       const mask = langevin.mask.slice();
       const observation = langevinObservation();
       worker.postMessage(
@@ -1802,24 +1794,157 @@
     ]);
   }
 
-  function setLangevinVisible(show, { scroll = false } = {}) {
-    langevinPanel.hidden = !show;
-    langevinReadout.hidden = !show;
-    updatePanelColumns();
-    langevinToggle.setAttribute("aria-pressed", String(show));
-    langevinToggle.textContent = show ? "Hide Langevin sampling" : "Show Langevin sampling";
-    if (show) {
-      clearCanvas(canvases.langevin);
+  // "Sample" on the 1/f panel (user, 12-02: less is more): the panel itself
+  // runs the Langevin chain, starting from the reconstruction, and the chain's
+  // controls appear under the transport. Off restores the reconstruction.
+  function setPosteriorSampling(on) {
+    if (on && state.langevin.failed) return;
+    state.langevin.on = on;
+    posteriorSample.setAttribute("aria-pressed", String(on));
+    langevinReadout.hidden = !on;
+    langevinIterations.hidden = !on;
+    if (on) {
       syncLangevin({ force: true });
+      if (state.langevin.worker) state.langevin.worker.postMessage({ type: "reset" });
       setLangevinRunning(true);
     } else {
       setLangevinRunning(false);
+      if (state.scene && state.images) paint();
     }
-    if (show && scroll) {
-      requestAnimationFrame(() => {
-        langevinPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      });
+  }
+
+  // Diffusion sampling (Livingstone) ----------------------------------------
+  //
+  // The diffusion model is far too large to run in a browser, so its posterior
+  // chains are precomputed. Each chain is unadjusted Langevin dynamics
+  // at one diffusion noise level t, with the model's own conditional score:
+  //   x <- x + delta t^2 grad log p_t(x | neural data) + sqrt(2 delta) t xi.
+  // Every state is shown through the model's deterministic sampler from t to 0,
+  // so every frame is a posterior sample. Frame 0 is the reconstruction on
+  // screen (the chain starts on its own sampling trajectory). t sets which
+  // scales are free to change: low t resamples texture, high t layout and
+  // content. One short video per level, fetched only when sampling is turned on.
+  // Langevin dynamics is reversible, so the chain plays forward, then back.
+
+  function createSamplePlayer(draw) {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.preload = "auto";
+    video.className = "replay-source";
+    video.tabIndex = -1;
+    video.setAttribute("aria-hidden", "true");
+    document.body.append(video);
+    const player = { url: "", frames: [], count: 0, fps: 12, index: 0, direction: 1, timer: 0, raf: 0, handle: 0, token: 0, active: false };
+
+    function clearTimers() {
+      window.clearTimeout(player.timer);
+      player.timer = 0;
+      if (player.raf) cancelAnimationFrame(player.raf);
+      player.raf = 0;
+      if (player.handle && video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(player.handle);
+      player.handle = 0;
     }
+
+    function nearest(index) {
+      for (let offset = 0; offset < player.count; offset += 1) {
+        const frame = player.frames[index - offset] ?? player.frames[index + offset];
+        if (frame) return frame;
+      }
+      return null;
+    }
+
+    // After the first (decoded) pass the cached frames play back, forth, ...
+    function cycle(token) {
+      player.timer = window.setTimeout(() => {
+        if (token !== player.token || !player.active) return;
+        let next = player.index + player.direction;
+        if (next < 0 || next >= player.count) {
+          player.direction = -player.direction;
+          next = player.index + player.direction;
+        }
+        player.index = Math.max(0, Math.min(player.count - 1, next));
+        const frame = nearest(player.index);
+        if (frame) draw(frame, player.index);
+        cycle(token);
+      }, 1000 / player.fps);
+    }
+
+    player.start = (url, count, fps) => {
+      player.stop();
+      const token = player.token;
+      player.active = true;
+      player.count = count;
+      player.fps = fps;
+      player.index = 0;
+      player.direction = 1;
+      // Cache each decoded frame so the backward half needs no seeking; without
+      // frame callbacks the video simply loops.
+      const cache = typeof createImageBitmap === "function" && typeof video.requestVideoFrameCallback === "function";
+      video.loop = !cache;
+      if (player.url !== url) {
+        player.url = url;
+        video.src = url;
+      } else {
+        video.currentTime = 0;
+      }
+      if (cache) {
+        const onVideoFrame = (_now, metadata) => {
+          if (token !== player.token || !player.active) return;
+          const index = Math.max(0, Math.min(count - 1, Math.round(metadata.mediaTime * fps)));
+          player.index = index;
+          draw(video, index);
+          createImageBitmap(video)
+            .then((bitmap) => {
+              if (token === player.token && !player.frames[index]) player.frames[index] = bitmap;
+              else bitmap.close?.();
+            })
+            .catch(() => {});
+          player.handle = video.requestVideoFrameCallback(onVideoFrame);
+        };
+        player.handle = video.requestVideoFrameCallback(onVideoFrame);
+        video.onended = () => {
+          if (token !== player.token || !player.active) return;
+          player.index = count - 1;
+          player.direction = -1;
+          cycle(token);
+        };
+      } else {
+        video.onended = null;
+        const paintVideo = () => {
+          if (token !== player.token || !player.active) return;
+          if (video.readyState >= 2) draw(video, Math.round(video.currentTime * fps) % count);
+          player.raf = requestAnimationFrame(paintVideo);
+        };
+        player.raf = requestAnimationFrame(paintVideo);
+      }
+      const playing = video.play();
+      if (playing?.catch) playing.catch(() => {});
+    };
+
+    player.stop = () => {
+      player.token += 1;
+      player.active = false;
+      clearTimers();
+      video.onended = null;
+      if (!video.paused) video.pause();
+      player.frames.forEach((frame) => frame?.close?.());
+      player.frames = [];
+    };
+    return player;
+  }
+
+  function noiseLabel(levels, index) {
+    const level = levels[index];
+    return Number.isFinite(level) ? level.toFixed(2) : "—";
+  }
+
+  // The noise-level stop: null until the visitor picks one, then kept.
+  function middleLevel(levels, level) {
+    return level == null ? Math.floor(levels.length / 2) : Math.max(0, Math.min(levels.length - 1, level));
   }
 
   // A 60-column grid. The core comparison always shares the first row (five
@@ -1828,7 +1953,7 @@
   // the density map in the first row.
   function updatePanelColumns() {
     const core = 5;
-    const optional = [densityPanel, langevinPanel, fidelityPanel].filter((panel) => !panel.hidden);
+    const optional = [densityPanel, fidelityPanel].filter((panel) => !panel.hidden);
     const firstRow = [];
     const secondRow = optional;
     const span = 60 / core;
@@ -1837,7 +1962,7 @@
       panel.style.gridColumn = `span ${span}`;
     });
     // Diagnostics get exactly the size of a comparison box, packed from the
-    // left in a fixed order (density, Langevin, fidelity), so opening one never
+    // left in a fixed order (density, fidelity), so opening one never
     // shows a box larger than the others.
     secondRow.forEach((panel, index) => {
       const start = 1 + index * span;
@@ -2338,16 +2463,16 @@
       let evidenceContext;
       if (replayFrameReady()) {
         evidenceContext = drawReplaySlice(canvases.evidence, 1);
-        drawReplaySlice(canvases.posterior, 2);
+        if (!state.langevin.on) drawReplaySlice(canvases.posterior, 2);
       } else {
         const frameIndex = frameIndexForCount(state.count);
         evidenceContext = drawSprite(canvases.evidence, state.images.evidence, frameIndex);
-        drawSprite(canvases.posterior, state.images.posterior, frameIndex);
+        if (!state.langevin.on) drawSprite(canvases.posterior, state.images.posterior, frameIndex);
       }
       if (current >= 0) drawPatchWindow(evidenceContext, current);
     } else if (state.images.mosaic) {
       const mosaicContext = drawModel("mosaic", canvases.evidence);
-      drawModel("ridge", canvases.posterior);
+      if (!state.langevin.on) drawModel("ridge", canvases.posterior);
       if (current >= 0) drawLgnTiles(mosaicContext, current, state.scene.ridgePatchDegrees);
     } else {
       clearCanvas(canvases.evidence);
@@ -2375,7 +2500,7 @@
     }
 
     if (!patchDrawer.hidden) drawPatch(current);
-    if (!langevinPanel.hidden) syncLangevin();
+    if (state.langevin.on) syncLangevin();
     drawFidelity();
     timeline.value = String(state.count);
     progressFixation.textContent = `${state.count.toLocaleString()} / ${state.scene.total.toLocaleString()}`;
@@ -2883,17 +3008,8 @@
     setPatchDrawerVisible(patchDrawer.hidden, { scroll: true });
   });
 
-  langevinToggle.addEventListener("click", () => {
-    setLangevinVisible(langevinPanel.hidden, { scroll: true });
-  });
-
-  langevinRun.addEventListener("click", () => {
-    setLangevinRunning(!state.langevin.running);
-  });
-
-  langevinReset.addEventListener("click", () => {
-    syncLangevin({ force: true });
-    if (state.langevin.worker) state.langevin.worker.postMessage({ type: "reset" });
+  posteriorSample.addEventListener("click", () => {
+    setPosteriorSampling(!state.langevin.on);
   });
 
   langevinEta.addEventListener("input", () => {
@@ -2980,8 +3096,10 @@
     if (document.hidden) {
       setPlaying(false);
       if (state.langevin.running) setLangevinRunning(false);
-    } else if (!langevinPanel.hidden && !state.langevin.running) {
-      setLangevinRunning(true);
+      if (livSampler.player?.active) livSampler.player.stop();
+    } else {
+      if (state.langevin.on && !state.langevin.running) setLangevinRunning(true);
+      if (livSampler.on && isLivingstone()) livPaint();
     }
   });
 
@@ -3076,6 +3194,11 @@
   const livGazeCanvas = document.querySelector("#liv-gaze");
   const livGazeNote = document.querySelector("#liv-gaze-note");
   const livMapCanvases = [...document.querySelectorAll(".liv-map")];
+  const livSample = document.querySelector("#liv-sample");
+  const livReadout = document.querySelector("#liv-readout");
+  const livNoise = document.querySelector("#liv-noise");
+  const livNoiseValue = document.querySelector("#liv-noise-value");
+  const livHint = document.querySelector("#liv-hint");
   // Inferno, as the paper's maps: decoded read-out on a fixed 0 to 1 scale.
   const LIV_MAP_STOPS = [
     [0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99],
@@ -3099,6 +3222,69 @@
 
   function isLivingstone() {
     return state.animal === LIVINGSTONE;
+  }
+
+  // Livingstone: the diffusion panel's precomputed chain (record.sampling:
+  // levels, frames, fps, files per level, relative to the data root). As for
+  // V1 / LGN it conditions on all the fixations, so it runs with the timeline at
+  // the end, and frame 0 is the reconstruction shown there.
+  const livSampler = { on: false, level: null, player: null };
+
+  function livSampleUrl() {
+    const sampling = liv.record?.sampling;
+    return sampling ? `${dataRoot()}/${sampling.files[livSampler.level]}?v=${DATA_VERSION}` : "";
+  }
+
+  function livDrawSample(source) {
+    if (!livSampler.on || !liv.record?.sampling) return;
+    const context = livDecoded.getContext("2d");
+    context.drawImage(source, 0, 0, livDecoded.width, livDecoded.height);
+  }
+
+  function livSamplingLive() {
+    return livSampler.on && Boolean(liv.record?.sampling) && liv.position >= 1;
+  }
+
+  function syncLivSampling() {
+    if (!livSampler.player) return;
+    const live = livSamplingLive();
+    livHint.textContent = livSampler.on && !live ? "Samples use all the fixations: move the timeline to the end." : "";
+    if (!live) {
+      if (livSampler.player.active) livSampler.player.stop();
+      return;
+    }
+    const url = livSampleUrl();
+    if (!livSampler.player.active || livSampler.player.url !== url) {
+      const sampling = liv.record.sampling;
+      livSampler.player.start(url, sampling.frames, sampling.fps);
+    }
+  }
+
+  function livShowSampling(record) {
+    const sampling = record?.sampling;
+    livSample.hidden = !sampling;
+    if (!sampling) {
+      if (livSampler.on) livSetSampling(false);
+      return;
+    }
+    livNoise.max = String(sampling.levels.length - 1);
+    livSampler.level = middleLevel(sampling.levels, livSampler.level);
+    livNoise.value = String(livSampler.level);
+    livNoiseValue.textContent = noiseLabel(sampling.levels, livSampler.level);
+  }
+
+  function livSetSampling(on) {
+    livSampler.on = Boolean(on && liv.record?.sampling);
+    if (livSampler.on && !livSampler.player) livSampler.player = createSamplePlayer(livDrawSample);
+    livSample.setAttribute("aria-pressed", String(livSampler.on));
+    livReadout.hidden = !livSampler.on;
+    if (!livSampler.on && livSampler.player) livSampler.player.stop();
+    if (livSampler.on && liv.position < 1) {
+      livStop();
+      liv.position = 1;
+      livTimeline.value = "1000";
+    }
+    livPaint();
   }
 
   function livSummary(manifest) {
@@ -3385,13 +3571,18 @@
     const record = liv.record;
     if (!record || !liv.original || !liv.frames) return;
     livOriginal.getContext("2d").drawImage(liv.original, 0, 0, livOriginal.width, livOriginal.height);
-    const context = livDecoded.getContext("2d");
+    const sampling = livSamplingLive();
+    // While the chain plays it owns the decoded panel (the scratch context keeps
+    // the code below unchanged); until its first frame the reconstruction shows.
+    const playing = sampling && livSampler.player?.active && livSampler.player.url === livSampleUrl();
+    const context = playing ? document.createElement("canvas").getContext("2d") : livDecoded.getContext("2d");
     context.fillStyle = "#808080";
     context.fillRect(0, 0, livDecoded.width, livDecoded.height);
     if ((record.fractions?.length ?? 1) < 2) {
       context.drawImage(liv.frames, 0, 0, livDecoded.width, livDecoded.height);
-      livFrameNote.textContent = "Decoded face";
+      livFrameNote.textContent = sampling ? "Langevin samples" : "Decoded face";
       if (liv.gazeOn) livGazeDraw(1);
+      syncLivSampling();
       return;
     }
     const fractions = record.fractions;
@@ -3423,7 +3614,11 @@
     }
     // A rung's own share, exactly (12.5%, not 13%).
     const rung = (share) => (share >= 1 ? "all" : `${Number((share * 100).toFixed(1))}%`);
-    livFrameNote.textContent = index < 0 ? "No fixations decoded yet" : `From ${rung(fractions[index])} of the fixations`;
+    livFrameNote.textContent = sampling
+      ? "Langevin samples"
+      : index < 0
+        ? "No fixations decoded yet"
+        : `From ${rung(fractions[index])} of the fixations`;
     if (liv.gazeOn) livGazeDraw(t);
     livShare.textContent = livPercent(t);
     // Scenes count viewing time; faces count the fixations near the face.
@@ -3434,6 +3629,7 @@
       livTimeLabel.textContent = "Fixations";
       livTime.textContent = `${Math.round(t * record.fixations).toLocaleString()} / ${record.fixations.toLocaleString()}`;
     }
+    syncLivSampling();
   }
 
   function livStop() {
@@ -3469,8 +3665,10 @@
   async function selectLivScene(record, { focusViewer = false } = {}) {
     const token = ++liv.token;
     livStop();
+    if (livSampler.player) livSampler.player.stop();
     liv.record = record;
     liv.gaze = null;
+    livShowSampling(record);
     selectCard(record.slug);
     const faces = liv.mode === "faces";
     livKicker.textContent = faces ? "Selected face" : "Selected scene";
@@ -3526,6 +3724,7 @@
 
   function leaveLivingstone() {
     livStop();
+    if (livSampler.player) livSampler.player.stop();
     livViewer.hidden = true;
     viewer.hidden = false;
     sceneMode.hidden = true;
@@ -3549,6 +3748,16 @@
   livTimeline.addEventListener("input", () => {
     livStop();
     liv.position = Number(livTimeline.value) / 1000;
+    livPaint();
+  });
+
+  livSample.addEventListener("click", () => {
+    livSetSampling(!livSampler.on);
+  });
+
+  livNoise.addEventListener("input", () => {
+    livSampler.level = Number(livNoise.value);
+    livNoiseValue.textContent = noiseLabel(liv.record?.sampling?.levels ?? [], livSampler.level);
     livPaint();
   });
 
@@ -3596,7 +3805,7 @@
   const SHARE_PANELS = {
     density: () => densityPanel,
     patch: () => patchDrawer,
-    langevin: () => langevinPanel,
+    langevin: () => ({ hidden: !state.langevin.on }),
     fidelity: () => fidelityPanel,
   };
 
@@ -3616,7 +3825,9 @@
     if (isLivingstone()) {
       params.set("mode", liv.mode);
       if (liv.record) params.set("scene", liv.record.slug);
-      if (liv.gazeOn) params.set("panels", "gaze");
+      const livPanelsOn = [liv.gazeOn && "gaze", livSampler.on && "sample"].filter(Boolean);
+      if (livPanelsOn.length) params.set("panels", livPanelsOn.join(","));
+      if (livSampler.on) params.set("noise", String(livSampler.level));
       if ((liv.record?.fractions?.length ?? 1) > 1) params.set("t", String(Math.round(liv.position * 1000)));
     } else if (state.scene) {
       params.set("scene", state.scene.slug);
@@ -3624,7 +3835,7 @@
       const panels = Object.keys(SHARE_PANELS).filter((name) => !SHARE_PANELS[name]().hidden);
       if (panels.length) params.set("panels", panels.join(","));
       if (!fidelityPanel.hidden) params.set("metric", fidelityMetric.value);
-      if (!langevinPanel.hidden) {
+      if (state.langevin.on) {
         params.set("sampler", [langevinEta.value, langevinTemperature.value, langevinSnr.value].join(","));
       }
       if (isLgn() && state.rfChoice) params.set("field", `${state.rfChoice.session}:${state.rfChoice.gid}`);
@@ -3644,7 +3855,14 @@
     if (!view) return;
     try {
       if (isLivingstone()) {
-        if ((view.panels || "").split(",").includes("gaze")) await livSetGaze(true);
+        const livPanelsOn = (view.panels || "").split(",");
+        if (livPanelsOn.includes("gaze")) await livSetGaze(true);
+        if (livPanelsOn.includes("sample") && liv.record?.sampling) {
+          const level = Number(view.noise);
+          if (Number.isInteger(level) && level >= 0 && level < liv.record.sampling.levels.length) livSampler.level = level;
+          livShowSampling(liv.record);
+          livSetSampling(true);
+        }
         const t = Number(view.t);
         if ((liv.record?.fractions?.length ?? 1) > 1 && Number.isFinite(t)) {
           liv.position = Math.max(0, Math.min(1, t / 1000));
@@ -3662,7 +3880,7 @@
           setInput(langevinSnr, snr);
         }
         if (panels.has("density") && densityPanel.hidden) densityToggle.click();
-        if (panels.has("langevin") && langevinPanel.hidden && !langevinToggle.hidden) setLangevinVisible(true);
+        if (panels.has("langevin") && !state.langevin.on) setPosteriorSampling(true);
         if (panels.has("fidelity") && fidelityPanel.hidden && !fidelityToggle.hidden) setFidelityVisible(true);
         if (view.metric && [...fidelityMetric.options].some((option) => option.value === view.metric)) {
           fidelityMetric.value = view.metric;
@@ -3731,9 +3949,10 @@
   const topbar = document.querySelector(".topbar");
   // What must fit one screen (user, 11-30): the image panels and the Play /
   // scrubber bar; the title, toggles, totals and hints may scroll above them.
+  // A sampler's controls count too while it runs (they sit under the scrubber).
   const FIT_TARGETS = [
-    { section: viewer, grid: viewer.querySelector(".panel-grid"), parts: [".transport"] },
-    { section: livViewer, grid: livPanels, parts: [".transport"] },
+    { section: viewer, grid: viewer.querySelector(".panel-grid"), parts: [".transport", ".sampling-controls"] },
+    { section: livViewer, grid: livPanels, parts: [".transport", ".sampling-controls"] },
   ];
   let fitFrame = 0;
   let fitSignature = "";

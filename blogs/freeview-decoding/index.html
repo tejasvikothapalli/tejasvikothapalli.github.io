@@ -10,7 +10,7 @@
     />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="../denoising/style.css?v=20261125-1" />
-    <link rel="stylesheet" href="./style.css?v=20261130-9" />
+    <link rel="stylesheet" href="./style.css?v=20261202-1" />
   </head>
   <body>
     <header class="topbar">
@@ -148,9 +148,6 @@
             <button id="patch-toggle" class="quiet-button" type="button" aria-pressed="false" aria-controls="patch-drawer">
               Show patch decoder
             </button>
-            <button id="langevin-toggle" class="quiet-button" type="button" aria-pressed="false" aria-controls="langevin-panel">
-              Show Langevin sampling
-            </button>
             <button id="fidelity-toggle" class="quiet-button" type="button" aria-pressed="false" aria-controls="fidelity-panel">
               Show fidelity curve
             </button>
@@ -214,6 +211,9 @@
           <figure id="posterior-panel" class="visual-panel core-panel ridge-panel">
             <figcaption>
               <span class="panel-title">1/f reconstruction</span>
+              <span class="panel-legend"><span id="langevin-iterations" hidden>0 steps</span></span>
+              <button id="posterior-sample" class="sample-toggle" type="button" aria-pressed="false" aria-controls="langevin-readout"
+                title="Sample the 1/f posterior in place (Langevin dynamics, in your browser)">Sample</button>
             </figcaption>
             <canvas id="posterior-canvas" width="1280" height="720"></canvas>
           </figure>
@@ -254,22 +254,6 @@
             ></canvas>
           </figure>
 
-          <figure id="langevin-panel" class="visual-panel optional-panel langevin-panel" hidden>
-            <figcaption>
-              <span class="panel-title">Langevin sample</span>
-              <span class="panel-legend langevin-legend">
-                <span><i class="legend-line legend-hull"></i>Hull</span>
-                <span id="langevin-iterations">0 steps</span>
-              </span>
-            </figcaption>
-            <canvas
-              id="langevin-canvas"
-              width="1280"
-              height="720"
-              aria-label="Langevin posterior sample of the 1/f reconstruction inside the robust hull."
-            ></canvas>
-          </figure>
-
           <figure id="fidelity-panel" class="visual-panel optional-panel fidelity-panel" hidden>
             <figcaption>
               <span class="panel-title">Fidelity</span>
@@ -298,28 +282,6 @@
               <p id="fidelity-pending" class="panel-pending" hidden></p>
             </div>
           </figure>
-        </div>
-
-        <div id="langevin-readout" class="langevin-readout" hidden>
-          <div class="langevin-controls">
-            <button id="langevin-run" class="quiet-button" type="button" aria-pressed="true">Pause sampling</button>
-            <button id="langevin-reset" class="quiet-button" type="button">Reset to reconstruction</button>
-            <label class="langevin-slider" title="Step size: how far each update moves down the posterior energy.">
-              <span>&#951; <b id="langevin-eta-value">0.400</b></span>
-              <input id="langevin-eta" type="range" min="0.001" max="1" step="0.001" value="0.4" />
-            </label>
-            <label class="langevin-slider" title="Temperature: 0 is gradient descent to the MAP, higher values inject more noise and sample more widely.">
-              <span>T <b id="langevin-temperature-value">2.00</b></span>
-              <input id="langevin-temperature" type="range" min="0" max="5" step="0.01" value="2" />
-            </label>
-            <label class="langevin-slider" title="Assumed reliability of the reconstruction: sigma_n^2 = var / SNR. Low SNR trusts the 1/f prior more.">
-              <span>SNR <b id="langevin-snr-value">1.5</b></span>
-              <input id="langevin-snr" type="range" min="0.05" max="24" step="0.05" value="1.5" />
-            </label>
-            <span class="langevin-meter">
-              <small>Deviation</small><b id="langevin-deviation">—</b>
-            </span>
-          </div>
         </div>
 
 
@@ -390,6 +352,24 @@
           </label>
         </div>
 
+        <div class="sampling-controls">
+          <div id="langevin-readout" class="sampler-row" hidden>
+            <span class="sampler-label">1/f sampling</span>
+            <label class="langevin-slider" title="Step size: how far each update moves down the posterior energy.">
+              <span>&#951; <b id="langevin-eta-value">0.400</b></span>
+              <input id="langevin-eta" type="range" min="0.001" max="1" step="0.001" value="0.4" />
+            </label>
+            <label class="langevin-slider" title="Temperature: 0 is gradient descent to the MAP, higher values inject more noise and sample more widely.">
+              <span>T <b id="langevin-temperature-value">2.00</b></span>
+              <input id="langevin-temperature" type="range" min="0" max="5" step="0.01" value="2" />
+            </label>
+            <label class="langevin-slider" title="Assumed reliability of the reconstruction: sigma_n^2 = var / SNR. Low SNR trusts the 1/f prior more.">
+              <span>SNR <b id="langevin-snr-value">1.5</b></span>
+              <input id="langevin-snr" type="range" min="0.05" max="24" step="0.05" value="1.5" />
+            </label>
+          </div>
+        </div>
+
         <video
           id="replay-video"
           class="replay-source"
@@ -443,6 +423,8 @@
             <figcaption>
               <span class="panel-title">Diffusion</span>
               <span class="panel-legend"><span id="liv-frame-note">—</span></span>
+              <button id="liv-sample" class="sample-toggle" type="button" aria-pressed="false" aria-controls="liv-readout" hidden
+                title="Sample the diffusion model's posterior for this picture (precomputed Langevin chains)">Sample</button>
             </figcaption>
             <canvas id="liv-decoded" width="512" height="512"></canvas>
           </figure>
@@ -486,6 +468,16 @@
             <span><small id="liv-progress-label">Viewing time</small><b id="liv-progress-time">0:00 / 0:00</b></span>
           </output>
         </div>
+        <div class="sampling-controls">
+          <div id="liv-readout" class="sampler-row" hidden>
+            <span class="sampler-label">Diffusion sampling</span>
+            <label class="langevin-slider noise-slider" title="The diffusion noise level the chain runs at. Low levels resample fine texture only; high levels also resample layout and content.">
+              <span>Noise <b id="liv-noise-value">—</b></span>
+              <input id="liv-noise" type="range" min="0" max="3" step="1" value="1" />
+            </label>
+            <span id="liv-hint" class="sampler-hint"></span>
+          </div>
+        </div>
         <p id="liv-note" class="liv-note"></p>
       </section>
 
@@ -521,6 +513,6 @@
         </div>
       </section>
     </main>
-    <script src="./app.js?v=20261130-7" defer></script>
+    <script src="./app.js?v=20261202-1" defer></script>
   </body>
 </html>
