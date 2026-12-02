@@ -3949,10 +3949,11 @@
   const topbar = document.querySelector(".topbar");
   // What must fit one screen (user, 11-30): the image panels and the Play /
   // scrubber bar; the title, toggles, totals and hints may scroll above them.
-  // A sampler's controls count too while it runs (they sit under the scrubber).
+  // A sampler's controls row does not count (user, 12-02): pressing Sample must
+  // never resize the panels; the row sits under the scrubber and may scroll.
   const FIT_TARGETS = [
-    { section: viewer, grid: viewer.querySelector(".panel-grid"), parts: [".transport", ".sampling-controls"] },
-    { section: livViewer, grid: livPanels, parts: [".transport", ".sampling-controls"] },
+    { section: viewer, grid: viewer.querySelector(".panel-grid"), parts: [".transport"] },
+    { section: livViewer, grid: livPanels, parts: [".transport"] },
   ];
   let fitFrame = 0;
   let fitSignature = "";
