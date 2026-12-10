@@ -80,7 +80,7 @@
     { id: "monkey-c", label: "Monkey C", kind: "Macaque LGN" },
     { id: "livingstone", label: "Livingstone data", kind: "Macaques V1 to IT" },
   ];
-  const DATA_VERSION = "20261210-1";
+  const DATA_VERSION = "20261210-2";
 
   const state = {
     animal: ANIMALS[0].id,
