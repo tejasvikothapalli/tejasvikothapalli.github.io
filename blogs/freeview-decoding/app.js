@@ -80,7 +80,7 @@
     { id: "monkey-c", label: "Monkey C", kind: "Macaque LGN" },
     { id: "livingstone", label: "Livingstone data", kind: "Macaques V1 to IT" },
   ];
-  const DATA_VERSION = "20261202-1";
+  const DATA_VERSION = "20261210-1";
 
   const state = {
     animal: ANIMALS[0].id,
@@ -3209,7 +3209,7 @@
   const LIV_NOTES = {
     full:
       "Held out: no decoder saw the picture it reconstructs. The frames are decoded from 1%, 3%, 10% and 30% of the fixations on " +
-      "the picture, pooled across monkeys and sessions, by an earlier decoder; the last frame is our current best decoder, using all of them. " +
+      "the picture, pooled across monkeys and sessions, by the same leak-free decoder; the last frame uses all of them. " +
       "The maps are the decoded features' read-out of people, faces (human or monkey) and monkeys, on a fixed 0 to 1 scale.",
     // No caption for faces (user, 11-26: "get rid of this").
     faces: "",
@@ -3230,9 +3230,25 @@
   // the end, and frame 0 is the reconstruction shown there.
   const livSampler = { on: false, level: null, player: null };
 
+  // WebViz (Dec 7): sampling.files may be per point ([point][level], one row per
+  // record.fractions entry), so the slider works at every viewing-time point; the
+  // chain shown is the point at or below the timeline (the frame drawn there).
+  function livPerPoint(sampling) {
+    return Array.isArray(sampling?.files?.[0]);
+  }
+
+  function livPointIndex() {
+    const fractions = liv.record?.fractions ?? [1];
+    let index = 0;
+    while (index + 1 < fractions.length && fractions[index + 1] <= liv.position) index += 1;
+    return index;
+  }
+
   function livSampleUrl() {
     const sampling = liv.record?.sampling;
-    return sampling ? `${dataRoot()}/${sampling.files[livSampler.level]}?v=${DATA_VERSION}` : "";
+    if (!sampling) return "";
+    const file = livPerPoint(sampling) ? sampling.files[livPointIndex()][livSampler.level] : sampling.files[livSampler.level];
+    return `${dataRoot()}/${file}?v=${DATA_VERSION}`;
   }
 
   function livDrawSample(source) {
@@ -3242,13 +3258,18 @@
   }
 
   function livSamplingLive() {
-    return livSampler.on && Boolean(liv.record?.sampling) && liv.position >= 1;
+    const sampling = liv.record?.sampling;
+    if (!livSampler.on || !sampling) return false;
+    return livPerPoint(sampling) ? liv.position >= (liv.record.fractions?.[0] ?? 1) : liv.position >= 1;
   }
 
   function syncLivSampling() {
     if (!livSampler.player) return;
     const live = livSamplingLive();
-    livHint.textContent = livSampler.on && !live ? "Samples use all the fixations: move the timeline to the end." : "";
+    const perPoint = livPerPoint(liv.record?.sampling);
+    livHint.textContent = livSampler.on && !live
+      ? (perPoint ? "Move the timeline to the first point to sample." : "Samples use all the fixations: move the timeline to the end.")
+      : "";
     if (!live) {
       if (livSampler.player.active) livSampler.player.stop();
       return;
@@ -3279,7 +3300,7 @@
     livSample.setAttribute("aria-pressed", String(livSampler.on));
     livReadout.hidden = !livSampler.on;
     if (!livSampler.on && livSampler.player) livSampler.player.stop();
-    if (livSampler.on && liv.position < 1) {
+    if (livSampler.on && !livPerPoint(liv.record?.sampling) && liv.position < 1) {
       livStop();
       liv.position = 1;
       livTimeline.value = "1000";
@@ -3330,7 +3351,7 @@
       image.decoding = "async";
       const label = document.createElement("span");
       label.textContent = faces
-        ? `#${record.rank} · ${record.fixations.toLocaleString()} fixations`
+        ? (record.fixations == null ? `#${record.rank}` : `#${record.rank} · ${record.fixations.toLocaleString()} fixations`)
         : `#${record.rank} · ${formatViewingTime(record.viewingSeconds)} viewed`;
       button.append(image, label);
       button.addEventListener("click", () => selectLivScene(record, { focusViewer: true }));
@@ -3580,7 +3601,7 @@
     context.fillRect(0, 0, livDecoded.width, livDecoded.height);
     if ((record.fractions?.length ?? 1) < 2) {
       context.drawImage(liv.frames, 0, 0, livDecoded.width, livDecoded.height);
-      livFrameNote.textContent = sampling ? "Langevin samples" : "Decoded face";
+      livFrameNote.textContent = sampling ? "Langevin samples" : (liv.mode === "faces" ? "Decoded face" : "Decoded scene");
       if (liv.gazeOn) livGazeDraw(1);
       syncLivSampling();
       return;
@@ -3627,7 +3648,7 @@
       livTime.textContent = `${formatViewingTime(t * record.viewingSeconds)} / ${formatViewingTime(record.viewingSeconds)}`;
     } else {
       livTimeLabel.textContent = "Fixations";
-      livTime.textContent = `${Math.round(t * record.fixations).toLocaleString()} / ${record.fixations.toLocaleString()}`;
+      livTime.textContent = record.fixations == null ? "—" : `${Math.round(t * record.fixations).toLocaleString()} / ${record.fixations.toLocaleString()}`;
     }
     syncLivSampling();
   }
@@ -3674,8 +3695,9 @@
     livKicker.textContent = faces ? "Selected face" : "Selected scene";
     livTitle.textContent = faces ? `Face ${record.rank}` : `Picture ${record.rank}`;
     livMeta.textContent = faces
-      ? `${record.species === "human" ? "Human" : "Monkey"} face · ${record.faceDegrees.toFixed(1)}° wide · ` +
-        `${record.fixations.toLocaleString()} fixations within 2° of it`
+      ? [`${record.species === "human" ? "Human" : "Monkey"} face`,
+          record.faceDegrees == null ? null : `${record.faceDegrees.toFixed(1)}° wide`,
+          record.fixations == null ? null : `${record.fixations.toLocaleString()} fixations within 2° of it`].filter(Boolean).join(" · ")
       : `${formatViewingTime(record.viewingSeconds)} of viewing · ${record.fixations.toLocaleString()} fixations · ` +
         `${record.sessions.toLocaleString()} sessions`;
     livOriginalTitle.textContent = faces ? "Face" : "Static natural scene";
