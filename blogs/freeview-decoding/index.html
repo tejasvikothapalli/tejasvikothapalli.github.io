@@ -39,6 +39,7 @@
           <span class="k">Authors</span>
           <span class="v authors">
             Tejasvi Kothapalli<sup>1,*</sup>,
+            <a href="https://andigu.github.io/">Andi Gu</a><sup>5,*</sup>,
             <a href="https://ryanressmeyer.com/">Ryan Ressmeyer</a><sup>2,*</sup>,
             <a href="https://decrow3.github.io/">Declan Rowley</a><sup>3,*</sup>,
             <a href="https://horwitzlab.github.io/">Gregory D. Horwitz</a><sup>2</sup>,
@@ -55,6 +56,7 @@
             <span><sup>2</sup> University of Washington</span>
             <span><sup>3</sup> UCLA</span>
             <span><sup>4</sup> University of Rochester</span>
+            <span><sup>5</sup> Harvard University</span>
           </span>
         </div>
         <div class="meta-row">
@@ -488,47 +490,6 @@
         <button id="share-link" class="quiet-button" type="button">Copy link to this view</button>
       </div>
 
-      <section id="gaze-cf" class="gaze-cf" aria-labelledby="gaze-cf-title">
-        <div class="viewer-heading"><div>
-          <p class="viewer-kicker">Livingstone · counterfactual gaze</p>
-          <h2 id="gaze-cf-title">What if the monkey had looked elsewhere?</h2>
-        </div></div>
-        <p class="gcf-lede">Each spike token is a 200 ms window of the neural population, tagged with where the monkey was looking. We decode the same held-out scene again from a chosen subset of tokens, or with their gaze positions moved. Same leak-free decoder, renderer and noise seed in every panel; the "all fixations" panel is the decode shown above.</p>
-        <p class="gcf-lede"><b>Beyond these examples.</b> The decoder pools each token onto the scene grid at its gaze position, so some locality is built in. What the demos add is that the placed content is a coherent object. Across all 78 held-out site scenes in four folds, decoding a quadrant from only the tokens whose gaze fell in it matched the full decode better inside that quadrant than the same number of tokens from outside, in 98.7% of 307 scene-quadrants (5 more were dropped because their quadrant held more tokens than the rest of the scene, leaving no matched control).</p>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F1_keep_one_monkey.webp" alt="Decoding only the fixations on the mother or on the infant gives that monkey at its place; controls give a monkey elsewhere or scattered faces">
-          <figcaption><b>Choose which monkey appears.</b> Decoding only the spike tokens recorded while the monkey looked at the mother gives the mother; only those on the infant gives the infant, each at its place. The same number of tokens from elsewhere gives a monkey elsewhere; the same tokens with shuffled gaze give scattered faces.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F2_remove_one_monkey.webp" alt="Removing one monkey's fixations leaves the other">
-          <figcaption><b>Remove a monkey by removing its fixations.</b> Dropping the tokens on the mother leaves the infant, and vice versa. Dropping the same number of tokens at random keeps both.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F8_mannequins_count.webp" alt="Three mannequins: keeping one figure's fixations gives that figure alone; removing one leaves two, removing two leaves one">
-          <figcaption><b>Three → two → one.</b> Three mannequins, which the decoder draws as people in lab coats. Keeping the fixations on any one gives that figure alone, in its place. Removing any one leaves two (all three cases work; the middle is shown), removing two leaves one, and random removal of the same number keeps three.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F3_three_monkeys.webp" alt="Three monkeys become two when the left or middle monkey's fixations are removed; removing the right one failed">
-          <figcaption><b>Three → two.</b> Removing the left or the middle monkey's fixations leaves two monkeys. Removing the right one left a single monkey, shown as the failure. Random removal of the same number keeps three.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F4_objects.webp" alt="Removing the fixations on one windmill removes that structure">
-          <figcaption><b>Objects disappear with their fixations.</b> In two windmill scenes, removing the fixations on one windmill removes that structure from the decode; random removal of the same number keeps both. The decoder renders the windmills as towers and buildings.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F9_windmill_boat_remove.webp" alt="Removing the windmill's or the boat's fixations removes that object">
-          <figcaption><b>Remove the windmill, or the boat.</b> A windmill-and-boat scene, decoded as an airfield. Each object leaves with its fixations; random removal of the same number keeps everything.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F10_boat_moves.webp" alt="The boat's tokens alone, with gaze shifted, put the object at each target">
-          <figcaption><b>Move the boat&rsquo;s gaze, move the boat.</b> Only the boat&rsquo;s spike tokens, with their gaze shifted left, right and up-left: the object moves toward each target (the left move falls short of the box). The windmill&rsquo;s tokens moved right-down land there too. Isolated, neither is drawn as a boat or a windmill; their position is what follows the gaze.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F11_one_monkey_whole_scene.webp" alt="One monkey's fixations alone give it on an empty canvas; adding 10% of the non-animal fixations fills in a whole scene around it">
-          <figcaption><b>One monkey, whole scene.</b> Keeping one monkey&rsquo;s fixations alone gives it on an empty canvas. Adding just 10% of the fixations that fell on no animal fills in a whole scene around it, and the other monkeys stay gone.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F13_background_fill.webp" alt="Background fixations moved into the removed figures' regions cover them with background">
-          <figcaption><b>When there is little background, spread it.</b> Moving background fixations into the removed figures&rsquo; regions covers them with background (a room, foliage) instead of leaving them empty.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F14_person_or_animal_only.webp" alt="Keeping only the person, or only the animal, plus background gives a whole scene with that figure alone">
-          <figcaption><b>Only the person, or only the animal.</b> Keeping the man&rsquo;s fixations (the child beside him falls in the same box) and adding 10% of the background gives people on a full grassy scene with no monkey; keeping the orangutan&rsquo;s fixations and spreading the background gives one animal in a full forest (drawn as a macaque). Background fill is clean only when the background holds no other figures.</figcaption></figure>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F12_gaze_layout_alone.webp" alt="With spikes zeroed outside one box, gaze positions alone bring back the same number of figures in the same places with new identities">
-          <figcaption><b>Limit: where the monkey looked is itself a strong cue.</b> With the spikes zeroed outside one box, the gaze positions alone bring back the same number of figures in the same places, with new identities. Placement comes from where the monkey looked; identity needs the spikes (spikes alone tell object from background tokens, AUC .67&ndash;.71 vs .50 shuffled).</figcaption></figure>
-        <div class="gcf-pair">
-          <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/G1_p100_face_walk.gif" alt="A decoded face moving as its gaze positions are shifted">
-            <figcaption><b>Move the gaze, move the face.</b> Only the face's spike tokens, with their recorded gaze positions shifted: the decoded face follows. Its identity drifts; its position follows the gaze.</figcaption></figure>
-          <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/G4_p001_mother_walk.gif" alt="The mother monkey's head moving round a loop as its gaze positions are moved">
-            <figcaption>The mother's spike tokens, with their gaze moved round a loop: her head follows.</figcaption></figure>
-          <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/G6_p028_walk_move.gif" alt="A mannequin decoded from its own tokens walks across the frame as its gaze positions slide left to right">
-            <figcaption>The middle mannequin&rsquo;s tokens alone, with their gaze slid left to right in 12 steps: the decoded figure walks across the frame.</figcaption></figure>
-        </div>
-        <figure class="gcf-fig"><img loading="lazy" src="data/gazecf/F6_paste.webp" alt="The mother's tokens pasted into another scene put a monkey at the chosen place">
-          <figcaption><b>Paste a monkey into another scene.</b> The mother's spike tokens, added to another held-out scene at a chosen place, put a monkey there. These are foreign fixations replayed inside the host scene&rsquo;s context. In the train scene the same tokens make a figure at the target, but a person.</figcaption></figure>
-        <p class="gcf-note">Limits: these demos were chosen by eye from the most-viewed site scenes. Identity often drifts (monkey ↔ person) when tokens are isolated or moved; position is what follows the gaze. The scenes were held out of training but used for checkpoint selection, as for every picture on this page.</p>
-      </section>
 
       <section class="endmatter" aria-label="End matter">
         <div class="endmatter-row" id="acknowledgments">
