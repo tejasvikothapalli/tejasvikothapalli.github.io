@@ -1,0 +1,47 @@
+/* Boston talk theme: Garamond Folio (Andi Gu's design system) on reveal.js, set up the way Andi's defense site is.
+   Slides are a fixed 1920 x 1080 canvas; reveal.js scales them to the window. Single light "paper" look by choice:
+   a projector deck should not flip with the viewer's OS theme. */
+@font-face { font-family: "EB Garamond"; src: url(../fonts/EBGaramond-Regular.ttf); font-weight: 400; }
+@font-face { font-family: "EB Garamond"; src: url(../fonts/EBGaramond-Medium.ttf); font-weight: 500 700; }
+@font-face { font-family: "EB Garamond"; src: url(../fonts/EBGaramond-Italic.ttf); font-weight: 400; font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url(../fonts/EBGaramond-MediumItalic.ttf); font-weight: 500 600; font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url(../fonts/EBGaramond-BoldItalic.otf); font-weight: 700; font-style: italic; }
+
+/* Garamond Folio tokens (light theme) */
+:root {
+  color-scheme: light;
+  --paper: #fcfaf6;   /* slide ground */
+  --panel: #f5f1e9;   /* paper-raised: quiet panel */
+  --tint:  #f3e6e1;   /* accent-tint: highlighted box fill */
+  --hair:  #e8e2d7;   /* rule: hairlines */
+  --ink:   #1c1a17;   /* text, titles, rules */
+  --mute:  #655e53;   /* muted: secondary text, folio */
+  --accent:#7a2420;   /* oxblood: the one accent */
+  --blue:  #4A6C8C;   /* Andi's slate blue: decoding */
+  --serif: "EB Garamond", Garamond, "Times New Roman", serif;
+}
+html, body, .reveal-viewport { background: var(--paper); color: var(--ink); }
+.reveal { font-family: var(--serif); font-size: 40px; line-height: 1.35; color: var(--ink); }
+.reveal .slides { text-align: left; }
+.reveal .slides > section { width: 1920px; height: 1080px; padding: 0; box-sizing: border-box; }
+.reveal .slides > section > * { position: absolute; margin: 0; }
+.reveal p, .reveal h1, .reveal h2, .reveal h3 { margin: 0; font-family: var(--serif); color: var(--ink);
+  text-transform: none; letter-spacing: 0; font-weight: inherit; }
+.reveal i, .reveal em { font-style: italic; }
+.reveal img, .reveal video, .reveal svg { max-width: none; max-height: none; }
+
+/* centred folio, "— 7 —" (Folio footer style) */
+.reveal .folio { left: 760px; width: 400px; bottom: 48px; font-size: 25px; letter-spacing: 0.12em;
+  color: var(--mute); text-align: center; }
+
+/* builds: plain fades, both ways (js/steps.js sets opacity per click) */
+.reveal .slides section .fragment { transition: opacity 300ms ease, visibility 300ms ease; }
+.reveal [data-in], .reveal [data-out], .reveal [data-dim], .reveal [data-hide] { transition: opacity 500ms ease; }
+/* js/steps.js: arriving on a slide sets its state without animating (only clicks animate) */
+.reveal .slides section.steps-snap, .reveal .slides section.steps-snap * { transition: none !important; }
+.reveal .step-frag { display: none; }
+
+/* claude.ai artifacts add [hidden]{display:none!important} to every page. reveal.js marks every slide but the
+   current one `hidden` (for screen readers) and shows them itself in the overview (Esc), so undo that rule for
+   slides, except where reveal.js has hidden a slide outright with display: none. */
+.reveal .slides section[hidden]:not([style*="display: none"]) { display: block !important; }
