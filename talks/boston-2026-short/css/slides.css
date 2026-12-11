@@ -1,0 +1,434 @@
+/* Slide-specific layout and motion. Steps come from js/steps.js: a slide gets ge-k once click k is reached. */
+
+/* ---------- Neural coding (one slide, 8 clicks): coding row -> decoding -> Bayes rule -> the moving eye */
+#coding .nc-move { position: absolute; transition: opacity 500ms ease; --move: 700ms; }   /* --move: js/steps.js carries it between clicks */
+#coding #nc-stim { left: 144px; top: 451px; width: 330px; height: 266px; object-fit: cover; }
+#coding #nc-a1   { left: 504px; top: 572px; width: 220px; height: 24px; }
+#coding #nc-head { left: 760px; top: 394px; width: 400px; height: 381px; object-fit: contain; }
+#coding #nc-a2   { left: 1196px; top: 572px; width: 220px; height: 24px; }
+#coding #nc-rast { left: 1446px; top: 483px; width: 330px; height: 202px; }
+#coding #nc-lstim { left: 144px; top: 737px; }
+#coding #nc-s    { left: 144px; top: 778px; }
+#coding #nc-lspk { left: 1446px; top: 737px; }
+#coding #nc-r    { left: 1446px; top: 778px; }
+/* click 3: the row settles at the bottom at 3/4 size, s and r move beside the pictures */
+#coding.ge-3 #nc-stim { left: 348px; top: 682.8px; width: 247.5px; height: 199.5px; }
+#coding.ge-3 #nc-a1   { left: 618px; top: 773.5px; width: 165px; height: 18px; }
+#coding.ge-3 #nc-head { left: 810px; top: 640px; width: 300px; height: 285.8px; }
+#coding.ge-3 #nc-a2   { left: 1137px; top: 773.5px; width: 165px; height: 18px; }
+#coding.ge-3 #nc-rast { left: 1324.5px; top: 706.8px; width: 247.5px; height: 151.5px; }
+#coding.ge-3 #nc-lstim { left: 348px; top: 892.2px; }
+#coding.ge-3 #nc-s    { left: 472px; top: 885.2px; }
+#coding.ge-3 #nc-lspk { left: 1324.5px; top: 892.2px; }
+#coding.ge-3 #nc-r    { left: 1420.5px; top: 885.2px; }
+/* click 8: the row spreads to make room for the eye clip */
+#coding.ge-8 #nc-stim { left: 244px; }
+#coding.ge-8 #nc-a1   { left: 515.5px; }
+#coding.ge-8 #nc-head { left: 916.5px; }
+#coding.ge-8 #nc-a2   { left: 1240.5px; }
+#coding.ge-8 #nc-rast { left: 1429.5px; }
+#coding.ge-8 #nc-lstim { left: 244px; }
+#coding.ge-8 #nc-s    { left: 368px; }
+#coding.ge-8 #nc-lspk { left: 1429.5px; }
+#coding.ge-8 #nc-r    { left: 1525.5px; }
+#coding #nc-gaze { left: 244px; top: 682.75px; width: 661px; height: 200px; object-fit: contain;
+  transition: opacity 340ms linear 600ms; }
+#coding #nc-clip { left: 1429.5px; top: 706.8px; width: 247.5px; height: 151.5px; overflow: hidden;
+  transition: opacity 300ms ease 400ms; }
+#coding .nc-train { display: block; width: 1794.4px; height: 151.5px; }
+#coding.ge-8 .nc-train { animation: nc-scroll 10s linear 0.6s infinite; }
+@keyframes nc-scroll { from { transform: translateX(0); } to { transform: translateX(-1546.9px); } }
+/* "Decoding p(s | r)": small beside its arc, grows in place on click 3, glides left on click 4 */
+#coding #nc-dec { left: 717.9px; top: 237.4px; transform: scale(0.625);
+  transition: transform 700ms ease, opacity 500ms ease; }
+#coding.ge-3 #nc-dec { transform: scale(1); }
+#coding.ge-4 #nc-dec { transform: translateX(-201.5px); }
+#coding .nc-late { transition: opacity 400ms ease 450ms; }
+#coding .d8-prop { left: 1030.6px; top: 259px; width: 46px; height: 46px; }
+
+/* ---------- Recording in marmoset V1: the scene stays put on the left; one fact per click on the right */
+#v1-recording .ps-scene { transition: filter 900ms ease; }
+#v1-recording.ge-1 .ps-scene { filter: grayscale(1); }
+/* click 1: the screen's size, drawn out from the middle of the image */
+#v1-recording .vr-dimw { left: 144px; top: 254px; width: 704px; height: 16px; transform: scaleX(0);
+  transition: transform 700ms ease, opacity 300ms ease; }
+#v1-recording .vr-dimh { left: 868px; top: 290px; width: 16px; height: 396px; transform: scaleY(0);
+  transition: transform 700ms ease, opacity 300ms ease; }
+#v1-recording.ge-1 .vr-dimw { transform: scaleX(1); }
+#v1-recording.ge-1 .vr-dimh { transform: scaleY(1); }
+#v1-recording .vr-dimw-lab { left: 396px; top: 216px; width: 200px; text-align: center; font-size: 26px; line-height: 1.2;
+  color: var(--mute); transition: opacity 400ms ease 450ms; }
+#v1-recording .vr-dimh-lab { left: 896px; top: 470px; font-size: 26px; line-height: 1.2; color: var(--mute);
+  transition: opacity 400ms ease 450ms; }
+#v1-recording .vr-time { left: 144px; top: 698px; width: 704px; text-align: right; font-size: 26px; font-style: italic;
+  line-height: 1.2; color: var(--mute); transition: opacity 400ms ease 450ms; }
+/* the facts: Andi's eyebrow + lede, one per click */
+#v1-recording .vr-eyebrow { left: 1040px; width: 736px; font-size: 27px; line-height: 1.3; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--mute); }
+#v1-recording .vr-lede { left: 1040px; width: 736px; font-size: 40px; line-height: 1.25; color: var(--ink); white-space: nowrap; }
+/* drawings under the scene: Purkinje images (click 3), receptive fields within 1 degree (click 5) */
+#v1-recording .vr-p14 { left: 144px; top: 748px; width: 180px; height: 180px; }
+#v1-recording .vr-plab { font-size: 24px; font-style: italic; line-height: 1; color: var(--paper); }
+#v1-recording .vr-rfimg, #v1-recording .vr-rfsvg { left: 668px; top: 748px; width: 180px; height: 180px; }
+#v1-recording .vr-deg { left: 784px; top: 802px; width: 60px; text-align: center; font-size: 26px; line-height: 1; color: var(--ink); }
+#v1-recording .vr-cap { top: 938px; width: 180px; text-align: center; font-size: 24px; line-height: 1.3; color: var(--mute); }
+#v1-recording .vr-cite { width: 600px; }
+/* clicks 7-9: the photograph grows to the middle; gaze, its trace and the recorded region play on it (js/peephole.js) */
+#v1-recording .ps-scene { transition: filter 900ms ease, opacity 500ms ease; --move: 900ms; }
+#v1-recording .vr-big { left: 144px; top: 290px; width: 704px; height: 396px; object-fit: cover;
+  transition: opacity 500ms ease; --move: 900ms; }
+#v1-recording.ge-7 .ps-scene, #v1-recording.ge-7 .vr-big { left: 288px; top: 252px; width: 1344px; height: 756px; }
+#v1-recording #vr-canvas { left: 288px; top: 252px; width: 1344px; height: 756px; transition: opacity 300ms ease; }
+/* a small key, top right, in the title's row */
+#v1-recording .vr-key { left: 1132px; top: 150px; width: 500px; text-align: right; font-size: 26px; line-height: 1.2; color: var(--mute);
+  transition: opacity 500ms ease 900ms; }
+#v1-recording .vr-kdot { display: inline-block; width: 14px; height: 14px; margin-right: 10px; border-radius: 50%; background: var(--blue); vertical-align: 1px; }
+#v1-recording .vr-kenv { display: inline-block; width: 22px; height: 18px; margin: 0 10px 0 34px; border-radius: 50%; border: 2.5px solid var(--accent); vertical-align: -1px; box-sizing: border-box; }
+
+/* ---------- Decoding from marmoset V1 (js/decode.js sets every piece's state per click) */
+#decoding .dc-photo, #decoding #dc-scene { left: 288px; top: 252px; width: 1344px; height: 756px; }
+#decoding .dc-photo { transition: opacity 700ms ease; --move: 900ms; }
+#decoding #dc-scene { transition: opacity 400ms ease; --move: 900ms; }
+#decoding.ge-2 .dc-photo, #decoding.ge-2 #dc-scene { left: 144px; top: 268px; width: 720px; height: 405px; }
+#decoding.ge-7 .dc-photo, #decoding.ge-7 #dc-scene { left: 288px; top: 252px; width: 1344px; height: 756px; }
+#decoding.ge-7 #dc-scene { opacity: 0; }
+#decoding #dc-raster { left: 960px; top: 268px; width: 816px; height: 340px; }
+#decoding .dc-lab { font-size: 24px; line-height: 1.2; color: var(--mute); font-style: italic; }
+#decoding .dc-lab-units { left: 868px; top: 424px; width: 120px; text-align: center; transform: rotate(-90deg); }
+#decoding .dc-scale { left: 1640px; top: 620px; }
+#decoding .dc-lab-time { left: 1640px; top: 632px; text-align: center; }
+#decoding .dc-lab-win { top: 232px; width: 120px; text-align: center; color: var(--accent); }
+#decoding .dc-w { left: 1090px; top: 740px; width: 200px; height: 200px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 14px;
+  background: var(--panel); }
+#decoding .dc-w span { position: absolute; left: 0; width: 100%; top: 38px; text-align: center; font-size: 104px; line-height: 1.2; font-style: italic; }
+#decoding .dc-vec { left: 1370px; top: 736px; width: 86px; height: 212px; }
+#decoding .dc-vec p { position: absolute; left: 18px; width: 50px; text-align: center; font-size: 34px; line-height: 1; color: var(--ink); }
+#decoding .dc-morph { box-sizing: border-box; border: 2px solid var(--accent); background: rgba(243, 230, 225, 0.7); opacity: 0; }
+#decoding .dc-sym { font-size: 80px; line-height: 1; color: var(--ink); width: 60px; text-align: center; }
+#decoding .dc-eq { left: 1000px; top: 796px; }
+#decoding .dc-dot { left: 1302px; top: 796px; }
+#decoding .dc-cap { top: 954px; width: 200px; text-align: center; }
+#decoding .dc-cap-true { left: 530px; }
+#decoding .dc-cap-dec { left: 770px; }
+#decoding .dc-cap-w { left: 1090px; }
+#decoding .dc-cap-r { left: 1313px; }
+#decoding .dc-row-lab { left: 144px; width: 140px; text-align: right; font-size: 26px; }
+#decoding .dc-row-dec { top: 770px; }
+#decoding .dc-row-true { top: 922px; }
+#decoding .dc-slots { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#decoding .dc-slots img { position: absolute; box-sizing: border-box; opacity: 0; border: 2px solid var(--hair); }
+#decoding .dc-mos { left: 288px; top: 252px; width: 1344px; height: 756px; --move: 900ms; }
+/* from click 8 the mosaic is cut to the results grid's rectangle of this scene (screen 288,69 - 1040,569; js/results_data.js)
+   and shown 900 px wide, so the grey only fills gaps inside the scene; the chart is measured over the same rectangle */
+#decoding .dc-mos { clip-path: inset(0% 0% 0% 0%); transition: clip-path 900ms ease; }
+#decoding.ge-8 .dc-mos { left: -200.7px; top: 178.4px; width: 1531.9px; height: 861.7px;
+  clip-path: inset(9.5833% 18.7500% 20.9722% 22.5000%); }
+#decoding .dc-mos canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#decoding .dc-mos img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms ease; }
+#decoding .dc-chart { left: 1176px; top: 300px; width: 600px; height: 520px; overflow: visible; transition: opacity 600ms ease 600ms; }
+#decoding .dc-flow { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; overflow: visible; }
+#decoding .dc-fl { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: butt; stroke-dasharray: 7 6; opacity: 0;
+  animation: dc-march 0.9s linear infinite; }
+@keyframes dc-march { to { stroke-dashoffset: -13; } }
+#decoding .dc-tdim { left: 500px; top: 740px; width: 16px; height: 200px; opacity: 0; }
+#decoding .dc-tdim-lab { left: 404px; top: 824px; width: 84px; text-align: right; font-size: 26px; line-height: 1.2; color: var(--mute); opacity: 0; }
+#decoding .dc-res { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#decoding .dc-res img { position: absolute; width: 250px; height: 166.67px; opacity: 0; }
+#decoding .dc-res p { position: absolute; top: 258px; width: 250px; text-align: center; font-size: 24px; line-height: 1.2; font-style: italic;
+  color: var(--mute); opacity: 0; }
+#decoding.ge-10 .dc-chart { transition: opacity 300ms ease; }
+
+/* ---------- The visual stack, last click: the labs whose data this talk analyses (the history slide's box) */
+#visual-stack .vs-box { box-sizing: border-box; border: 3px solid var(--accent); border-radius: 18px; }
+#visual-stack .vs-boxlab { text-align: center; font-size: 36px; line-height: 1.25; font-style: italic; color: var(--accent); }
+#visual-stack .vs-prior { width: 140px; text-align: right; font-size: 26px; line-height: 1.2; font-style: italic; color: var(--mute); }
+/* click 5: a row of measured receptive fields beside the fact (each tile 1.2 degrees) */
+#v1-recording .vr-rfrow { left: 0; top: 0; width: 0; height: 0; }
+#v1-recording .vr-rft { position: absolute; top: 724px; width: 72px; height: 72px; box-sizing: border-box; border: 1px solid var(--hair);
+  image-rendering: auto; transition: opacity 500ms ease; }
+#v1-recording .vr-rfbar { left: 1716px; top: 802px; width: 60px; height: 12px; transition: opacity 500ms ease 600ms; }
+#v1-recording .vr-rfbar-lab { left: 1650px; top: 794px; width: 58px; text-align: right; font-size: 22px; line-height: 1.2; color: var(--mute);
+  transition: opacity 500ms ease 600ms; }
+
+/* ---------- Transformer decoder (js/transformer.js) */
+#transformer .tf-lab { font-size: 26px; line-height: 1.2; font-style: italic; color: var(--mute); }
+#transformer .tf-lab-spk { left: 144px; top: 244px; }
+#transformer #tf-raster { left: 144px; top: 284px; width: 1632px; height: 280px; }
+#transformer .tf-lab-gz { left: 144px; top: 576px; }
+#transformer #tf-gaze { left: 144px; top: 616px; width: 1632px; height: 100px; overflow: visible; }
+#transformer .tf-win-lab { top: 244px; width: 120px; text-align: center; color: var(--accent); }
+#transformer .tf-card, #transformer .tf-arch, #transformer .tf-toks, #transformer .tf-sbox { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#transformer .tf-flow { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; overflow: visible; }
+#transformer .tf-fl { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 7 6; animation: dc-march 0.9s linear infinite; }
+#transformer .tf-arch, #transformer .tf-toks { z-index: 2; }
+#transformer .tf-arch { transform-origin: 0 0; transition: transform 1100ms ease, opacity 700ms ease; }
+#transformer .tf-arch > *, #transformer .tf-card > *, #transformer .tf-toks > *, #transformer .tf-sbox > * { position: absolute; box-sizing: border-box; }
+#transformer .tf-panel { border-radius: 16px; }
+#transformer .tf-panel > p { position: absolute; left: 16px; top: 8px; font-size: 24px; font-style: italic; color: var(--mute); }
+#transformer .tf-op { border: 1.6px solid var(--ink); border-radius: 12px; background: #fff; text-align: center; font-size: 28px; color: var(--ink); }
+#transformer .tf-cap { font-size: 24px; font-style: italic; color: var(--mute); text-align: center; }
+#transformer .tf-tok { border: 2px solid var(--blue); border-radius: 10px; background: #fff; }
+#transformer .tf-box { left: 780px; top: 409px; width: 420px; height: 262px; z-index: 1; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 18px;
+  background: var(--panel); opacity: 0; transition: opacity 700ms ease; }
+#transformer .tf-box span { position: absolute; left: 0; width: 100%; bottom: 14px; text-align: center; font-size: 28px; font-style: italic; color: var(--ink); }
+#transformer .tf-photo, #transformer #tf-eye { left: 144px; top: 400px; width: 420px; height: 280px; opacity: 0; transition: opacity 600ms ease; }
+#transformer .tf-out { left: 1356px; top: 400px; width: 420px; height: 280px; opacity: 0; transition: opacity 600ms ease; }
+#transformer .tf-out img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 700ms ease; }
+#transformer .tf-cov { left: 1356px; top: 104px; width: 420px; height: 280px; opacity: 0; transition: opacity 600ms ease; }
+#transformer .tf-cov img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; }
+#transformer .tf-cov-lab { position: absolute; right: calc(100% + 16px); top: 50%; transform: translateY(-50%); margin: 0; white-space: nowrap; font-size: 24px; font-style: italic; color: var(--mute); }
+#transformer .tf-time { left: 1356px; top: 700px; overflow: visible; opacity: 0; transition: opacity 600ms ease; }
+#transformer .tf-arrow9 { left: 1210px; top: 530px; width: 136px; height: 20px; overflow: visible; opacity: 0; transition: opacity 600ms ease; }
+#transformer .tf-res { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 3; }
+#transformer .tf-res > * { position: absolute; box-sizing: border-box; opacity: 0; }
+#transformer .tf-res p { margin: 0; text-align: center; font-size: 24px; line-height: 32px; font-style: italic; color: var(--mute); }
+#transformer .tf-photo, #transformer .tf-out { z-index: 4; }
+#transformer #tf-eye { z-index: 5; }
+#transformer .tf-more { position: absolute; margin: 0; text-align: center; line-height: 1; color: var(--ink); opacity: 0; }
+
+/* ---------- Diffusion decoder (js/priors.js sets every piece's state per click) */
+#diffusion .df-pipe, #diffusion .df-sbox, #diffusion .df-res, #prior .pr-res { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#diffusion .df-pipe > *, #diffusion .df-sbox > *, #diffusion .df-res > *, #prior .pr-res > * { position: absolute; box-sizing: border-box; }
+#diffusion .df-box { border: 2px solid var(--ink); border-radius: 18px; background: #fff; }
+#diffusion .df-box span { position: absolute; left: 0; top: 50%; width: 100%; transform: translateY(-50%); text-align: center; font-size: 28px; line-height: 1.15; font-style: italic; color: var(--ink); }
+#diffusion .df-photo, #diffusion #df-eye, #diffusion .df-tout, #diffusion .df-dout, #diffusion .df-time, #diffusion .df-pipe, #diffusion .df-cov { opacity: 0; }
+#diffusion .df-tout img, #diffusion .df-dout img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; }
+#diffusion .df-time { overflow: visible; }
+#diffusion .df-cov { opacity: 0; }
+#diffusion .df-cov img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; }
+#diffusion .df-cov-lab { position: absolute; right: calc(100% + 16px); top: 50%; transform: translateY(-50%); margin: 0; white-space: nowrap; font-size: 24px; font-style: italic; color: var(--mute); }
+#diffusion .df-tok { width: 24px; height: 32px; border: 1.5px solid var(--blue); border-radius: 6px; background: #fff; opacity: 0; }
+#diffusion .df-res > *, #prior .pr-res > * { opacity: 0; }
+#diffusion .df-res p, #prior .pr-res p { margin: 0; text-align: center; font-size: 24px; line-height: 32px; font-style: italic; color: var(--mute); }
+#diffusion .df-res p.two, #prior .pr-res p.two { font-size: 22px; line-height: 28px; display: flex; align-items: flex-end; justify-content: center; }
+/* ---------- Which prior is best? */
+#prior .pr-band, #prior .pr-trade { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; opacity: 0; pointer-events: none; }
+
+/* ---------- Neural evidence and Eye tracking (js/evidence.js) */
+#evidence .ev-wrap, #gaze .ev-wrap { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#evidence .ev-wrap > *, #gaze .ev-wrap > * { position: absolute; box-sizing: border-box; margin: 0; opacity: 0; }
+#evidence .ev-row, #gaze .ev-row { text-align: right; font-size: 24px; line-height: 32px; font-style: italic; color: var(--ink); white-space: nowrap; }
+#evidence .ev-rf { color: var(--blue); }
+#evidence .ev-head, #gaze .ev-head { text-align: center; font-size: 24px; line-height: 30px; color: var(--ink); }
+#evidence .ev-sub { text-align: center; font-size: 20px; line-height: 30px; font-style: italic; color: var(--mute); }
+#evidence .ev-axis, #gaze .ev-axis { text-align: center; font-size: 26px; line-height: 32px; font-style: italic; color: var(--mute); }
+#evidence .ev-naxis { transform: rotate(-90deg); }
+#evidence .ev-cap, #gaze .ev-cap { text-align: right; font-size: 24px; line-height: 32px; font-style: italic; color: var(--mute); }
+#evidence .ev-cap span, #gaze .ev-cap span, #evidence .ev-left span { font-size: 20px; }
+#evidence .ev-bar, #gaze .ev-bar { overflow: visible; }
+#evidence .ev-barlab, #gaze .ev-barlab { text-align: right; font-size: 20px; line-height: 24px; color: var(--mute); }
+#evidence .ev-left, #gaze .ev-left { text-align: right; }
+#evidence .ev-dim p, #gaze .ev-dim p { position: static; margin: 4px 0 0; text-align: center; font-size: 22px; line-height: 1.2; color: var(--mute); }
+#evidence .ev-dim svg, #gaze .ev-dim svg { display: block; }
+#gaze .ev-plot { overflow: visible; }
+
+/* ---------- Decoding in macaque LGN: clicks 0-6 the marmoset slide's layout and styles (copied rules), the scene in colour, in a
+   wrapper that fades on click 7; click 7 the results grid (js/lgn.js) */
+#lgn-recording .lg-rec, #lgn-recording .lg-res { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#lgn-recording .lg-rec > *, #lgn-recording .lg-res > * { position: absolute; margin: 0; box-sizing: border-box; }
+#lgn-recording .lg-monkey { left: 391px; top: 734px; }
+#lgn-recording .lg-scene, #lgn-recording #lg-eye { left: 144px; top: 290px; width: 704px; height: 396px; }
+/* click 1: the screen's size, drawn out from the middle of the image */
+#lgn-recording .vr-dimw { left: 144px; top: 254px; width: 704px; height: 16px; transform: scaleX(0);
+  transition: transform 700ms ease, opacity 300ms ease; }
+#lgn-recording .vr-dimh { left: 868px; top: 290px; width: 16px; height: 396px; transform: scaleY(0);
+  transition: transform 700ms ease, opacity 300ms ease; }
+#lgn-recording.ge-1 .vr-dimw { transform: scaleX(1); }
+#lgn-recording.ge-1 .vr-dimh { transform: scaleY(1); }
+#lgn-recording .vr-dimw-lab { left: 396px; top: 216px; width: 200px; text-align: center; font-size: 26px; line-height: 1.2;
+  color: var(--mute); transition: opacity 400ms ease 450ms; }
+#lgn-recording .vr-dimh-lab { left: 896px; top: 470px; font-size: 26px; line-height: 1.2; color: var(--mute);
+  transition: opacity 400ms ease 450ms; }
+#lgn-recording .vr-time { left: 144px; top: 698px; width: 704px; text-align: right; font-size: 26px; font-style: italic;
+  line-height: 1.2; color: var(--mute); transition: opacity 400ms ease 450ms; }
+/* the facts: Andi's eyebrow + lede, one per click */
+#lgn-recording .vr-eyebrow { left: 1040px; width: 736px; font-size: 27px; line-height: 1.3; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--mute); }
+#lgn-recording .vr-lede { left: 1040px; width: 736px; font-size: 40px; line-height: 1.25; color: var(--ink); white-space: nowrap; }
+/* drawings under the scene: Purkinje images (click 3), receptive fields within 1 degree (click 5) */
+#lgn-recording .vr-p14 { left: 144px; top: 748px; width: 180px; height: 180px; }
+#lgn-recording .vr-plab { font-size: 24px; font-style: italic; line-height: 1; color: var(--paper); }
+#lgn-recording .vr-rfimg, #lgn-recording .vr-rfsvg { left: 668px; top: 748px; width: 180px; height: 180px; }
+#lgn-recording .vr-deg { left: 784px; top: 802px; width: 60px; text-align: center; font-size: 26px; line-height: 1; color: var(--ink); }
+#lgn-recording .vr-cap { top: 938px; width: 180px; text-align: center; font-size: 24px; line-height: 1.3; color: var(--mute); }
+#lgn-recording .vr-rfrow { left: 0; top: 0; width: 0; height: 0; }
+#lgn-recording .vr-rft { position: absolute; top: 724px; width: 72px; height: 72px; box-sizing: border-box; border: 1px solid var(--hair);
+  image-rendering: auto; transition: opacity 500ms ease; }
+#lgn-recording .vr-rfbar { left: 1716px; top: 802px; width: 60px; height: 12px; transition: opacity 500ms ease 600ms; }
+#lgn-recording .vr-rfbar-lab { left: 1650px; top: 794px; width: 58px; text-align: right; font-size: 22px; line-height: 1.2; color: var(--mute);
+  transition: opacity 500ms ease 600ms; }
+#lgn-recording .vr-rfbar { left: 1752px; width: 24px; }
+#lgn-recording .vr-rfbar-lab { left: 1676px; width: 68px; }
+/* click 5: CVPR Fig. S3A's RF box (the paper's drawing, its purple frame) and a vertical 5-degree bar at its scale */
+#lgn-recording .vr-deg.lg-deg { left: 762px; top: 872px; }
+#lgn-recording .lg-rfbox { left: 687px; top: 748px; width: 161px; height: 180px; border: 3px solid #76539B; box-sizing: border-box; }
+#lgn-recording .lg-rfbar { left: 860px; top: 838px; width: 12px; height: 87px;   /* 5 deg: 554 of the drawing's 1107 px rows, shown 174 px tall */ transition: opacity 500ms ease 300ms; }
+#lgn-recording .lg-rfbar-lab { left: 880px; top: 866px; font-size: 22px; line-height: 1.2; color: var(--mute); transition: opacity 500ms ease 300ms; }
+/* click 7: four scenes x five columns, row by row */
+#lgn-recording .lg-head { text-align: center; font-size: 24px; line-height: 32px; font-style: italic; color: var(--mute); }
+#lgn-recording .lg-res > * { transition: opacity 400ms ease; }
+#lgn-recording.ge-7 .lg-res > * { transition: opacity 500ms ease var(--d, 0ms); }
+#lgn-recording:not(.ge-7) .lg-rec { transition-delay: 250ms; }
+/* ---------- LGN misses the monkeys (tools/make_monkeys.py): three scenes as columns, photograph above diffusion; click 1 rings
+   them: dashed oxblood over a paper halo, so they read on dark and bright ground */
+#monkeys .mk-lab { left: 96px; width: 180px; text-align: right; font-size: 26px; line-height: 32px; font-style: italic; color: var(--mute); }
+#monkeys .mk-ring { overflow: hidden; fill: none; }
+#monkeys .mk-area { top: 246px; margin: 0; font-size: 26px; line-height: 30px; font-weight: 600; }
+#monkeys .mk-bar { top: 280px; height: 5px; }
+#monkeys .mk-veil { fill: #fcfaf6; fill-opacity: .6; }
+#monkeys .mk-frame rect { fill: none; stroke: var(--accent); stroke-width: 3.5; }
+/* click 2: each window's view grows in place, framed the same way */
+#monkeys .mk-zoom { overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 3.5px var(--accent), 0 6px 18px rgba(28,26,23,.28); transform: scale(1); transition: opacity 300ms ease, transform 700ms cubic-bezier(.3,.7,.3,1); z-index: 3; }
+#monkeys .mk-zoom img { position: absolute; max-width: none; }
+#monkeys.ge-2 .mk-zoom { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--z, 1.7)); }
+/* ---------- Decoding from macaque IT: the recording slide's facts beside the most-viewed picture (square, 16 degrees) */
+#it-recording .it-scene, #it-recording #it-eye { left: 144px; top: 290px; width: 420px; height: 420px; }
+#it-recording .it-monkey { left: 249px; top: 760px; }
+#it-recording .vr-dimw { left: 144px; top: 254px; width: 420px; height: 16px; transform: scaleX(0); transition: transform 700ms ease, opacity 300ms ease; }
+#it-recording .vr-dimh { left: 584px; top: 290px; width: 16px; height: 420px; transform: scaleY(0); transition: transform 700ms ease, opacity 300ms ease; }
+#it-recording.ge-1 .vr-dimw { transform: scaleX(1); }
+#it-recording.ge-1 .vr-dimh { transform: scaleY(1); }
+#it-recording .vr-dimw-lab { left: 254px; top: 216px; width: 200px; text-align: center; font-size: 26px; line-height: 1.2; color: var(--mute); transition: opacity 400ms ease 450ms; }
+#it-recording .vr-dimh-lab { left: 612px; top: 484px; font-size: 26px; line-height: 1.2; color: var(--mute); transition: opacity 400ms ease 450ms; }
+#it-recording .vr-time { left: 144px; top: 722px; width: 420px; text-align: right; font-size: 26px; font-style: italic; line-height: 1.2; color: var(--mute); transition: opacity 400ms ease 450ms; }
+#it-recording .vr-eyebrow { left: 1040px; width: 736px; font-size: 27px; line-height: 1.3; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
+#it-recording .vr-lede { left: 1040px; width: 736px; font-size: 40px; line-height: 1.25; color: var(--ink); white-space: nowrap; }
+#it-recording .it-rest { color: var(--mute); opacity: .55; }
+/* ---------- Decoding from macaque IT: the method (js/itmodel.js) */
+#it-model .im-wrap { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#it-model .im-wrap > * { position: absolute; margin: 0; box-sizing: border-box; }
+#it-model .im-img { object-fit: cover; }
+#it-model .im-row { font-size: 30px; line-height: 36px; font-style: italic; color: var(--mute); }
+#it-model .im-cap { text-align: center; font-size: 24px; line-height: 32px; font-style: italic; color: var(--mute); }
+#it-model .im-head { font-style: normal; font-size: 26px; color: var(--ink); }
+#it-model .im-tok { position: absolute; box-sizing: border-box; border: 2px solid var(--blue); border-radius: 10px; background: #fff; }
+#it-model .im-tok svg { position: absolute; left: 0; top: 0; }
+#it-model .im-box { border: 2px solid var(--ink); border-radius: 18px; background: var(--panel); display: flex; flex-direction: column; align-items: center; padding-top: 22px; gap: 12px; }
+#it-model .im-box-lab { position: absolute; left: 0; width: 100%; bottom: 12px; text-align: center; font-size: 26px; font-style: italic; color: var(--ink); }
+#it-model .im-chip { font-size: 20px; line-height: 1.2; padding: 4px 12px; border: 1.5px solid #95979b; border-radius: 8px; background: #fff; color: var(--ink); white-space: nowrap; }
+#it-model .im-plain { justify-content: center; padding-top: 0; }
+#it-model .im-plain .im-box-lab { position: static; }
+#it-model .im-whole { left: 0; top: 0; width: 100%; height: 100%; background: url(../media/it/p001.jpg) center / 100% 100%; }
+#it-model .im-arrow svg { width: 100%; height: 100%; overflow: visible; display: block; }
+#it-model .im-grid > * { position: absolute; box-sizing: border-box; }
+#it-model .im-piece { width: 6.25%; height: 6.25%; background-image: url(../media/it/p001.jpg); background-size: 1600% 1600%; }
+#it-model .im-cell { width: 6.25%; height: 6.25%; opacity: 0; }
+#it-model .im-sheet { left: 0; top: 0; width: 100%; height: 100%; background: var(--paper); border: 1.5px solid #b3aa9c; opacity: 0;
+  transform: translate(calc(var(--k) * 3.2%), calc(var(--k) * -3.2%)); }
+#it-model .im-fact .im-eyebrow { font-size: 27px; line-height: 1.3; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+#it-model .im-fact .im-lede { font-size: 40px; line-height: 1.25; color: var(--ink); white-space: nowrap; }
+/* the DINOv3 slide (it-model clicks 4-5): Andi's quiet panel, 24 layers as slabs (the one the card is on lit), short notes beside */
+#it-model .im-panel { border: 1.5px solid #b3aa9c; border-radius: 16px; background: var(--panel); }
+#it-model .im-panel > * { position: absolute; box-sizing: border-box; }
+#it-model .im-panel-lab { left: 22px; top: 14px; font-size: 28px; line-height: 1.2; color: var(--ink); }
+#it-model .im-slab { border-radius: 5px; background: #d8d0c2; transition: background-color 150ms ease; }
+#it-model .im-slab.on { background: var(--blue); }
+#it-model .im-slab { transition: background-color 150ms ease, opacity 600ms ease; }
+#it-model .im-slab.past { opacity: .35; }
+#it-model .im-notes { display: flex; flex-direction: column; gap: 14px; }
+#it-model .im-note { position: relative; margin: 0; padding-left: 26px; font-size: 28px; line-height: 1.25; color: var(--ink); white-space: nowrap; }
+#it-model .im-note::before { content: ""; position: absolute; left: 0; top: .5em; width: 9px; height: 9px; border-radius: 50%; background: #7a2420; }
+#it-model .im-note:first-child { font-style: italic; color: var(--mute); }
+#it-model .im-note:first-child::before { background: var(--mute); }
+#it-model .im-layerlab { font-style: normal; color: var(--blue); }
+#it-model .im-reshead { font-size: 22px; }
+/* ---------- Decoding faces from macaque IT: the title's words move on arrival (js/itmodel.js); the ghost is the IT slide's grid */
+#it-faces .head-title span { display: inline-block; }
+#it-faces .im-wrap { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; opacity: 0; }
+#it-faces .im-wrap > * { position: absolute; margin: 0; box-sizing: border-box; }
+#it-faces .im-img { object-fit: cover; }
+#it-faces .im-cap { text-align: center; font-size: 22px; line-height: 32px; font-style: italic; color: var(--mute); }
+#it-model .im-dec { padding-top: 12px; gap: 6px; }
+#it-model .im-dec .im-chip { font-size: 18px; padding: 3px 10px; }
+#it-model .im-dec .im-box-lab { bottom: 8px; }
+/* ---------- Comparison to previous brain decoders (tools/make_compare.py): the old Boston slide, the talk's type */
+#compare .cm-gh { display: flex; align-items: center; gap: 12px; height: 32px; }
+#compare .cm-gh span { font-size: 26px; font-style: italic; color: var(--mute); white-space: nowrap; }
+#compare .cm-gh i { flex: 1; height: 1.5px; background: #c9c9c4; }
+#compare .cm-bh { font-size: 24px; line-height: 28px; font-weight: 600; white-space: nowrap; }
+#compare .cm-num { font-size: 24px; line-height: 28px; font-weight: 600; text-align: center; }
+#compare .cm-rule { height: 5px; }
+/* a block whose columns arrive on two clicks (V1): its bar spans the columns shown, then grows to the block */
+#compare .cm-grow { transform-origin: 0 0; transform: scaleX(var(--f)); transition: opacity 500ms ease, transform 600ms ease; }
+#compare.ge-2 .cm-grow.g2 { transform: none; }
+#compare .cm-tile { object-fit: cover; }
+#compare .cm-meth { font-size: 20px; line-height: 24px; text-align: center; color: var(--ink); white-space: nowrap; }
+#compare .cm-plot { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+#compare .cm-plot text { font-family: "EB Garamond", serif; }
+#compare .cm-tick { font-size: 22px; fill: var(--ink); }
+#compare .cm-ax { font-size: 23px; fill: var(--ink); }
+#compare .cm-leg { font-size: 22px; fill: var(--ink); }
+#compare .cm-pl { font-size: 21px; font-weight: 600; }
+/* the best points' halos breathe, as Andi's halo behind 'Clean' (qstack: opacity .14 + .1 sin(t / 400 ms), size fixed) */
+#compare .cm-halo { animation: cm-breathe 1.257s ease-in-out infinite alternate; }
+@keyframes cm-breathe { from { fill-opacity: .04; } to { fill-opacity: .24; } }
+#compare .cm-tag { font-size: 20px; font-style: italic; font-weight: 600; fill: #fff; }
+
+/* ---------- Decoding faces from macaque IT: Chang & Tsao (2017), face space (click 1), reconstructions (2), the question (3) */
+#it-faces .fc-face, #it-faces .fc-shape, #it-faces .fc-app, #it-faces .fc-rec, #it-faces .fc-arrow, #it-faces .fc-brace { position: absolute; }
+#it-faces .fc-face { left: 144px; top: 330px; width: 200px; height: 260px; object-fit: contain; }
+#it-faces .fc-arrow { left: 360px; top: 450px; width: 54px; height: 20px; }
+#it-faces .fc-arrow svg { width: 100%; height: 100%; overflow: visible; display: block; }
+#it-faces .fc-shape { left: 430px; top: 330px; width: 209px; height: 260px; object-fit: contain; }
+#it-faces .fc-app { left: 690px; top: 330px; width: 182px; height: 260px; object-fit: contain; }
+#it-faces .fc-plus { position: absolute; left: 640px; top: 425px; width: 50px; text-align: center; font-size: 44px; line-height: 1; color: var(--mute); }
+/* the two parts come out of the face (transform only) */
+#it-faces .fc-split { transition: opacity 500ms ease 250ms, transform 800ms cubic-bezier(.4,0,.2,1) 250ms; }
+#it-faces:not(.ge-1) .fc-shape { transform: translateX(-286px); }
+#it-faces:not(.ge-1) .fc-app { transform: translateX(-546px); }
+#it-faces .fc-cap { position: absolute; top: 604px; width: 200px; text-align: center; font-size: 26px; line-height: 1.2; font-style: italic; color: var(--ink); }
+#it-faces .fc-dim { position: absolute; top: 640px; width: 200px; text-align: center; font-size: 22px; line-height: 1.2; color: var(--mute); }
+#it-faces .fc-brace { left: 440px; top: 684px; width: 422px; height: 14px; border: 1.5px solid #95979b; border-top: none; border-radius: 0 0 10px 10px; }
+#it-faces .fc-space { position: absolute; left: 400px; top: 708px; width: 502px; text-align: center; font-size: 28px; line-height: 1.2; color: var(--ink); }
+#it-faces .fc-rec { width: 160px; height: 231px; background: url(../media/faces/ct_rec.jpg) 0 0 / 400% 200% no-repeat; transition: opacity 500ms ease; }   /* one sprite: 4 faces x (shown, decoded) */
+#it-faces .fc-row { position: absolute; left: 950px; width: 126px; text-align: right; font-size: 26px; line-height: 1.2; font-style: italic; color: var(--mute); }
+#it-faces .fc-cells { position: absolute; left: 1094px; top: 822px; width: 682px; text-align: center; font-size: 26px; line-height: 1.2; color: var(--ink); }
+#it-faces .fc-q { position: absolute; left: 144px; top: 900px; width: 1632px; text-align: center; font-size: 44px; font-weight: 500; line-height: 1.2; color: var(--accent); }
+#it-faces.at-1 .fc-cap, #it-faces.at-1 .fc-dim, #it-faces.at-1 .fc-brace, #it-faces.at-1 .fc-space { transition-delay: 800ms; }   /* wait for the parts on the way in only */
+#it-faces.at-4 .fp-col[data-in="4"] { transition-delay: 520ms; }   /* the papers come in once the primer has gone */
+/* ---------- face decoding in two recent Tsao-lab papers (it-faces clicks 3-4) */
+#it-faces .fp-col { position: absolute; top: 262px; width: 500px; height: 640px; transition: opacity 600ms ease; }
+#it-faces .fp-col > * { position: absolute; margin: 0; }
+#it-faces .fp-fig { left: 0; top: 0; width: 500px; height: 360px; overflow: visible; }
+#it-faces .fp-lede { left: 0; top: 388px; width: 500px; font-size: 32px; line-height: 1.2; color: var(--ink); }
+#it-faces .fp-text { left: 0; top: 440px; width: 500px; font-size: 24px; line-height: 1.35; color: var(--mute); }
+#it-faces .fp-cite { left: 0; top: 440px; width: 500px; font-size: 22px; line-height: 1.3; color: var(--mute); }
+#it-faces svg text { font-family: var(--serif); }
+#it-faces:not(.at-2) .fc-rec { transition-delay: 0s !important; }   /* the staggered entrance only; they all leave together */
+#it-faces:not(.at-1) .fc-split { transition-delay: 0s; }   /* the parts wait for the face only on the way in */
+/* the two papers: Shi's drawing (Fig. 5f) is taller; both headings on one line */
+#it-faces .fp-fig.fp-tall { height: 470px; }
+#it-faces .fp-fig.fp-hes { top: 60px; height: 380px; }
+#it-faces .fp-col .fp-lede { top: 528px; }
+#it-faces .fp-col .fp-cite { top: 578px; }
+#it-faces .fp-col .fp-eyebrow { left: 0; top: 490px; width: 500px; font-size: 24px; line-height: 1.3; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }   /* the keyword, as the recording slides' eyebrows */
+/* faces in natural scenes (clicks 6-9, tools/make_face_zoom.py): each cell a square; zoom = one transform of the picture; the row = a move */
+#it-faces .fz-cell { position: absolute; left: var(--gx); top: var(--gy); width: 300px; height: 300px; overflow: hidden; --move: 900ms;
+  transition: opacity 500ms ease, background-color 400ms ease; }
+#it-faces.ge-7 .fz-cell { left: var(--rx); top: 330px; width: 150px; height: 150px; }
+#it-faces.ge-6 .fz-cell { background: #808080; }   /* outside the picture, grey, as in the benchmark's windows */
+#it-faces .fz-in { position: absolute; transform-origin: 0 0; transition: transform 1100ms cubic-bezier(.4,0,.2,1); }
+#it-faces.ge-6 .fz-in { transform: var(--z); }
+#it-faces .fz-in img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+#it-faces .fz-box { position: absolute; box-sizing: border-box; border: 3px solid #7a2420; border-radius: 3px; opacity: 0; transition: opacity 400ms ease; }
+#it-faces.ge-5 .fz-box { opacity: 1; }
+#it-faces.ge-6 .fz-box { opacity: 0; }
+#it-faces .fz-t { position: absolute; width: 150px; height: 150px; background-size: 1000% 100%; background-repeat: no-repeat;
+  transition: opacity 450ms ease var(--d), transform 600ms cubic-bezier(.4,0,.2,1) var(--d); }
+#it-faces .fz-lab { position: absolute; margin: 0; font-size: 24px; line-height: 32px; font-style: italic; color: var(--mute); white-space: nowrap;
+  transition: opacity 450ms ease, transform 600ms cubic-bezier(.4,0,.2,1); }
+/* a latent's rows give way to the next: the old slide left and fade, the new come in from the right after them (transform + opacity) */
+#it-faces.ge-10 .fz-g10, #it-faces.ge-11 .fz-g12, #it-faces.ge-12 .fz-g13, #it-faces.ge-13 .fz-g14, #it-faces.ge-14 .fz-g15 { transform: translateX(-48px); }
+#it-faces:not(.ge-10) .fz-g12, #it-faces:not(.ge-11) .fz-g13, #it-faces:not(.ge-12) .fz-g14, #it-faces:not(.ge-13) .fz-g15, #it-faces:not(.ge-14) .fz-g16 { transform: translateX(48px); }
+#it-faces.at-10 .fz-g12, #it-faces.at-11 .fz-g13, #it-faces.at-12 .fz-g14, #it-faces.at-13 .fz-g15, #it-faces.at-14 .fz-g16 { transition-delay: calc(350ms + var(--d, 0ms)); }
+#it-faces.at-10 .fz-g10, #it-faces.at-11 .fz-g12, #it-faces.at-12 .fz-g13, #it-faces.at-13 .fz-g14, #it-faces.at-14 .fz-g15 { transition-duration: 350ms, 450ms; }
+#it-faces .fc-tsao { position: absolute; left: 144px; top: 852px; width: 120px; height: 120px; border-radius: 50%; object-fit: cover; background: var(--panel); transition: opacity 500ms ease; }   /* Doris Tsao (Wikimedia Commons), over the citation */
+#face-plot .lc-chart { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transition: opacity 600ms ease 250ms; }
+#face-plot .lc-chart text { font-family: var(--serif); }
+/* click 17: every decode ranked under the windows (rows come in top to bottom, after the rows before have gone) */
+#it-faces .fz-u { position: absolute; width: 92px; height: 92px; background-size: 1000% 100%; background-repeat: no-repeat; transition: opacity 500ms ease; }
+#it-faces .fz-alab { position: absolute; margin: 0; width: 300px; text-align: right; font-size: 24px; line-height: 32px; color: var(--ink); white-space: nowrap; transition: opacity 500ms ease; }
+#it-faces .fz-alab.fz-ours { color: var(--accent); }
+#it-faces.at-13 .fz-u, #it-faces.at-13 .fz-alab { transition-delay: calc(450ms + var(--d, 0ms)); }
+#it-faces .fz-cell { transition-delay: var(--d, 0ms); }
+#it-faces.at-4 .fz-cell { transition-delay: calc(500ms + var(--d, 0ms)); }   /* 20-min: the pictures come in once the Chang & Tsao figures have gone */
